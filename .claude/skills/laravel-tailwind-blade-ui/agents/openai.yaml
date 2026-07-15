@@ -1,0 +1,4 @@
+interface:
+  display_name: "Laravel Tailwind UI"
+  short_description: "Blade, Tailwind y UX de nivel senior"
+  default_prompt: "Use $laravel-tailwind-blade-ui to create a polished, accessible Laravel Blade interface."
