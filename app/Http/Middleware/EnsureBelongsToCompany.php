@@ -28,6 +28,10 @@ class EnsureBelongsToCompany
             abort(403, 'No tienes acceso a esta empresa.');
         }
 
+        // Recordar la última empresa visitada para que el nav lateral (fuera
+        // de las rutas /companies/{company}/...) sepa a qué empresa apuntar.
+        session(['current_company_id' => $company->id]);
+
         return $next($request);
     }
 }

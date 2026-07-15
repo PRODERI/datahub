@@ -72,3 +72,31 @@ test('un usuario que no pertenece a la empresa recibe 403', function () {
         ->test(MergeCandidateIndex::class, ['company' => $company])
         ->assertForbidden();
 });
+
+test('fusionar mueve los datos, marca el candidato merged y ya no aparece en pendientes', function () {
+    [$company, $user, $candidate, $profileA, $profileB] = mergeCandidateFixtures();
+
+    Livewire::actingAs($user)
+        ->test(MergeCandidateIndex::class, ['company' => $company])
+        ->callTableAction('fusionar', $candidate, data: ['kept_profile_id' => $profileA->id])
+        ->assertOk();
+
+    $candidate->refresh();
+    expect($candidate->status)->toBe(MergeCandidateStatus::Merged);
+    expect($candidate->kept_profile_id)->toBe($profileA->id);
+    expect($profileB->fresh()->trashed())->toBeTrue();
+});
+
+test('descartar marca el candidato rejected sin tocar los perfiles', function () {
+    [$company, $user, $candidate, $profileA, $profileB] = mergeCandidateFixtures();
+
+    Livewire::actingAs($user)
+        ->test(MergeCandidateIndex::class, ['company' => $company])
+        ->callTableAction('descartar', $candidate)
+        ->assertOk();
+
+    $candidate->refresh();
+    expect($candidate->status)->toBe(MergeCandidateStatus::Rejected);
+    expect($profileA->fresh()->trashed())->toBeFalse();
+    expect($profileB->fresh()->trashed())->toBeFalse();
+});

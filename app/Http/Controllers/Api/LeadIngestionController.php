@@ -6,10 +6,15 @@ use App\Enums\ProfileMatchStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreLeadRequest;
 use App\Models\ApiClient;
+use App\Models\Company;
 use App\Models\DocumentType;
 use App\Models\FormSubmission;
+use App\Notifications\MergeCandidatePending;
+use App\Notifications\NewLeadRegistered;
 use App\Services\ProfileMatchingService;
+use App\Services\ProfileMatchResult;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Notification;
 
 class LeadIngestionController extends Controller
 {
@@ -51,6 +56,8 @@ class LeadIngestionController extends Controller
             'raw_payload' => $request->all(),
         ]);
 
+        $this->dispatchNotifications($apiClient->company, $result);
+
         $statusCode = match ($result->status) {
             ProfileMatchStatus::Created => 201,
             ProfileMatchStatus::Matched => 200,
@@ -68,5 +75,32 @@ class LeadIngestionController extends Controller
         }
 
         return response()->json($response, $statusCode);
+    }
+
+    /**
+     * Un lead nuevo notifica solo si la empresa lo tiene habilitado
+     * (notify_new_leads) — es informativo. Un conflicto de dedup siempre
+     * notifica sin importar ese flag, porque requiere que alguien lo
+     * resuelva manualmente.
+     */
+    protected function dispatchNotifications(Company $company, ProfileMatchResult $result): void
+    {
+        if ($result->status === ProfileMatchStatus::Created && $company->notify_new_leads) {
+            Notification::send($company->admins(), new NewLeadRegistered($result->profile));
+
+            if ($company->slack_webhook_url) {
+                Notification::route('slack', $company->slack_webhook_url)
+                    ->notify(new NewLeadRegistered($result->profile));
+            }
+        }
+
+        if ($result->status === ProfileMatchStatus::Conflict) {
+            Notification::send($company->admins(), new MergeCandidatePending($result->mergeCandidate));
+
+            if ($company->slack_webhook_url) {
+                Notification::route('slack', $company->slack_webhook_url)
+                    ->notify(new MergeCandidatePending($result->mergeCandidate));
+            }
+        }
     }
 }

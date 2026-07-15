@@ -8,10 +8,12 @@ use App\Models\Company;
 use App\Models\LeadSource;
 use App\Models\Profile;
 use App\Models\ProfileStatus;
+use App\Notifications\MergeCandidatePending;
 use App\Services\ProfileMatchingService;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -25,6 +27,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -92,8 +95,8 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
                     )),
                 Filter::make('fecha')
                     ->schema([
-                        \Filament\Forms\Components\DatePicker::make('desde'),
-                        \Filament\Forms\Components\DatePicker::make('hasta'),
+                        DatePicker::make('desde'),
+                        DatePicker::make('hasta'),
                     ])
                     ->query(fn (Builder $query, array $data) => $query
                         ->when($data['desde'] ?? null, fn (Builder $q, $date) => $q->whereDate('created_at', '>=', $date))
@@ -140,6 +143,19 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
                                 ->warning()
                                 ->send(),
                         };
+
+                        // La creación manual no dispara "nuevo lead" (el
+                        // comercial que lo creó ya lo sabe), pero un
+                        // conflicto sí necesita que alguien lo resuelva —
+                        // misma razón que en la ingesta por API.
+                        if ($result->status === ProfileMatchStatus::Conflict) {
+                            NotificationFacade::send($this->company->admins(), new MergeCandidatePending($result->mergeCandidate));
+
+                            if ($this->company->slack_webhook_url) {
+                                NotificationFacade::route('slack', $this->company->slack_webhook_url)
+                                    ->notify(new MergeCandidatePending($result->mergeCandidate));
+                            }
+                        }
                     }),
             ]);
     }

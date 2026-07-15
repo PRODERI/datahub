@@ -82,6 +82,23 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
+     * Empresa "activa" para el nav lateral fuera de las rutas
+     * /companies/{company}/... (que no tienen $company en el request):
+     * la última visitada (recordada en sesión por EnsureBelongsToCompany),
+     * o la primera a la que pertenece si todavía no ha visitado ninguna.
+     */
+    public function currentCompany(): ?Company
+    {
+        $companyId = session('current_company_id');
+
+        if ($companyId && ($company = $this->companies()->find($companyId))) {
+            return $company;
+        }
+
+        return $this->companies()->first();
+    }
+
+    /**
      * Rol del usuario dentro de la empresa dada, o null si no pertenece.
      * El rol vive en Spatie (teams escopeados por company_id), no en el
      * pivot company_user — company_user solo responde "pertenece o no".

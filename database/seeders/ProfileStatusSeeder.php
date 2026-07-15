@@ -15,9 +15,9 @@ class ProfileStatusSeeder extends Seeder
     public function run(): void
     {
         $estados = [
-            ['nombre' => 'No Afiliado', 'slug' => 'no-afiliado', 'color' => '#6b7280', 'is_default' => true, 'orden' => 1],
-            ['nombre' => 'Afiliado', 'slug' => 'afiliado', 'color' => '#3b82f6', 'is_default' => false, 'orden' => 2],
-            ['nombre' => 'Asociado', 'slug' => 'asociado', 'color' => '#22c55e', 'is_default' => false, 'orden' => 3],
+            ['nombre' => 'No Afiliado', 'slug' => 'no-afiliado', 'color' => '#8B8578', 'is_default' => true, 'orden' => 1],
+            ['nombre' => 'Afiliado', 'slug' => 'afiliado', 'color' => '#1B3A5C', 'is_default' => false, 'orden' => 2],
+            ['nombre' => 'Asociado', 'slug' => 'asociado', 'color' => '#1E7A5F', 'is_default' => false, 'orden' => 3],
         ];
 
         Company::all()->each(function (Company $company) use ($estados) {

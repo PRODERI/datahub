@@ -62,7 +62,10 @@ test('merge mueve el historial del descartado al conservado y lo soft-deletea', 
         'status' => MergeCandidateStatus::Pending,
     ]);
 
-    app(ProfileMergeService::class)->merge($candidate, $profileA, $user);
+    $formSubmissionId = $profileB->formSubmissions()->value('id');
+    $commentId = $profileB->comments()->value('id');
+
+    $result = app(ProfileMergeService::class)->merge($candidate, $profileA->id, $user);
 
     expect($profileA->formSubmissions()->count())->toBe(1);
     expect($profileA->comments()->count())->toBe(1);
@@ -70,10 +73,41 @@ test('merge mueve el historial del descartado al conservado y lo soft-deletea', 
     $profileB->refresh();
     expect($profileB->trashed())->toBeTrue();
 
-    $candidate->refresh();
-    expect($candidate->status)->toBe(MergeCandidateStatus::Merged);
-    expect($candidate->kept_profile_id)->toBe($profileA->id);
-    expect($candidate->resolved_by_user_id)->toBe($user->id);
+    expect($result->status)->toBe(MergeCandidateStatus::Merged);
+    expect($result->kept_profile_id)->toBe($profileA->id);
+    expect($result->resolved_by_user_id)->toBe($user->id);
+    expect($result->moved_records)->toBe([
+        'form_submissions' => [$formSubmissionId],
+        'profile_comments' => [$commentId],
+        'profile_products' => [],
+        'profile_status_history' => [],
+    ]);
+});
+
+test('merge lanza excepción si el perfil a conservar no pertenece al candidato', function () {
+    $company = Company::create(['nombre' => 'ACME', 'slug' => 'acme']);
+    $status = ProfileStatus::create([
+        'company_id' => $company->id,
+        'nombre' => 'No Afiliado',
+        'slug' => 'no-afiliado',
+        'is_default' => true,
+    ]);
+    $user = User::factory()->create();
+
+    $profileA = Profile::create(['company_id' => $company->id, 'nombres' => 'A', 'profile_status_id' => $status->id]);
+    $profileB = Profile::create(['company_id' => $company->id, 'nombres' => 'B', 'profile_status_id' => $status->id]);
+    $profileC = Profile::create(['company_id' => $company->id, 'nombres' => 'C', 'profile_status_id' => $status->id]);
+
+    $candidate = ProfileMergeCandidate::create([
+        'company_id' => $company->id,
+        'profile_id_a' => $profileA->id,
+        'profile_id_b' => $profileB->id,
+        'matched_by' => MatchedBy::Documento,
+        'status' => MergeCandidateStatus::Pending,
+    ]);
+
+    expect(fn () => app(ProfileMergeService::class)->merge($candidate, $profileC->id, $user))
+        ->toThrow(InvalidArgumentException::class);
 });
 
 test('reject marca el candidato como rechazado sin tocar los perfiles', function () {

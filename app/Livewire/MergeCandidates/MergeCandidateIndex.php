@@ -3,7 +3,6 @@
 namespace App\Livewire\MergeCandidates;
 
 use App\Models\Company;
-use App\Models\Profile;
 use App\Models\ProfileMergeCandidate;
 use App\Services\ProfileMergeService;
 use Filament\Actions\Action;
@@ -69,10 +68,18 @@ class MergeCandidateIndex extends Component implements HasActions, HasSchemas, H
                     ->action(function (ProfileMergeCandidate $record, array $data, ProfileMergeService $profileMergeService): void {
                         $this->authorize('resolve', $record);
 
-                        $keptProfile = Profile::findOrFail($data['kept_profile_id']);
-                        $profileMergeService->merge($record, $keptProfile, auth()->user());
+                        $merged = $profileMergeService->merge($record, $data['kept_profile_id'], auth()->user());
 
-                        Notification::make()->title('Perfiles fusionados')->success()->send();
+                        $counts = collect($merged->moved_records)->map(fn (array $ids) => count($ids));
+
+                        Notification::make()
+                            ->title('Perfiles fusionados')
+                            ->body(
+                                "Movido: {$counts['form_submissions']} formularios, {$counts['profile_comments']} comentarios, ".
+                                "{$counts['profile_products']} compras, {$counts['profile_status_history']} cambios de estado."
+                            )
+                            ->success()
+                            ->send();
                     }),
                 Action::make('descartar')
                     ->label('Descartar')

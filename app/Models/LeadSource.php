@@ -15,6 +15,7 @@ class LeadSource extends Model
         'company_id',
         'nombre',
         'slug',
+        'color',
         'is_active',
     ];
 

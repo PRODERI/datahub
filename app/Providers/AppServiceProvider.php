@@ -16,6 +16,8 @@ use App\Policies\CompanyPolicy;
 use App\Policies\ProfileMergeCandidatePolicy;
 use App\Policies\ProfilePolicy;
 use Carbon\CarbonImmutable;
+use Filament\Support\Colors\Color;
+use Filament\Support\Facades\FilamentColor;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -43,6 +45,20 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configurePolicies();
         $this->configureRateLimiting();
+        $this->configureFilamentColors();
+    }
+
+    /**
+     * Colores del sistema de diseño (docs/05-design-system.md) para los
+     * componentes standalone de Filament (Form/Table/Actions) — sin Panel
+     * Builder, este registro va aquí en vez de un Panel provider.
+     */
+    protected function configureFilamentColors(): void
+    {
+        FilamentColor::register([
+            'primary' => Color::hex('#1B3A5C'),
+            'accent' => Color::hex('#C08A2E'),
+        ]);
     }
 
     /**

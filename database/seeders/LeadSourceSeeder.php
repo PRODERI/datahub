@@ -14,18 +14,18 @@ class LeadSourceSeeder extends Seeder
     public function run(): void
     {
         $fuentes = [
-            ['nombre' => 'Webinar', 'slug' => 'webinar'],
-            ['nombre' => 'Curso', 'slug' => 'curso'],
-            ['nombre' => 'Membresía', 'slug' => 'membresia'],
-            ['nombre' => 'Afiliados', 'slug' => 'afiliados'],
-            ['nombre' => 'Manual', 'slug' => 'manual'],
+            ['nombre' => 'Webinar', 'slug' => 'webinar', 'color' => '#C08A2E'],
+            ['nombre' => 'Curso', 'slug' => 'curso', 'color' => '#6C63A6'],
+            ['nombre' => 'Membresía', 'slug' => 'membresia', 'color' => '#1E7A5F'],
+            ['nombre' => 'Afiliados', 'slug' => 'afiliados', 'color' => '#B24A3D'],
+            ['nombre' => 'Manual', 'slug' => 'manual', 'color' => '#8B8578'],
         ];
 
         Company::all()->each(function (Company $company) use ($fuentes) {
             foreach ($fuentes as $fuente) {
                 LeadSource::updateOrCreate(
                     ['company_id' => $company->id, 'slug' => $fuente['slug']],
-                    ['nombre' => $fuente['nombre'], 'is_active' => true]
+                    ['nombre' => $fuente['nombre'], 'color' => $fuente['color'], 'is_active' => true]
                 );
             }
         });

@@ -93,13 +93,28 @@ Snippets exactos de ambos en `docs/03-roadmap.md`, sección "Wiring pendiente".
 
 ## 5. Qué falta construir
 
-Ver `docs/03-roadmap.md` para la lista completa y ordenada por dependencias.
-Resumen: `StoreLeadRequest` + `LeadIngestionController` (API externa),
-`PaymentWebhookController` + `ProcessPaymentWebhookJob`, rutas
-(`routes/api.php` + `routes/web.php` scoped por `{company}`), componentes
-Livewire (`ProfileIndex`, `ProfileShow` + sub-componentes de
-comentarios/historial/compras/submissions, `MergeCandidateIndex`, CRUDs de
-catálogos), y tests de todo lo anterior.
+**Fase 1** (`docs/03-roadmap.md`): `StoreLeadRequest` + `LeadIngestionController`
+(API externa), `PaymentWebhookController` + `ProcessPaymentWebhookJob`,
+wiring. Si esto ya está hecho, no lo repitas.
+
+**Fase 2** (`docs/04-frontend-plan.md`): autenticación + shell, módulo
+Perfiles, módulo Merge Candidates (con `ProfileMergeService`,
+especificado en la sección 0 — constrúyelo tú), módulo Catálogos,
+notificaciones (`NewLeadRegistered` / `MergeCandidatePending`,
+especificadas en la sección 0 — constrúyelas tú). Este es el documento
+vigente una
+vez cerrada la Fase 1. Ya trae resueltas 3 decisiones que antes estaban
+pendientes (semántica de fusión de perfiles, alcance de notificaciones,
+exportación a Excel diferida) — no las vuelvas a preguntar, ya están en
+ese documento.
+
+**Sistema de diseño** (`docs/05-design-system.md`): tokens de color y
+tipografía acordados con el usuario (paleta índigo/oro, Space Grotesk +
+Instrument Sans + IBM Plex Mono). Aplícalo mientras construyes la Fase 2
+— no uses el Tailwind/Filament por defecto sin revisar este documento
+primero, especialmente para `ProfileIndex`/`ProfileShow` (sección 6 y 7
+del documento: el componente de badge con punto de origen es el elemento
+de firma visual del producto).
 
 ## 6. Contrato de la API externa
 

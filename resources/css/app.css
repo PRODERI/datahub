@@ -10,6 +10,21 @@
 
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Space Grotesk', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+    /*
+     * Tokens del sistema de diseño (docs/05-design-system.md). Nombrados
+     * "brand-*" en vez de "primary"/"accent" a secas porque `--color-accent`
+     * ya lo usa Flux internamente (focus rings, checkboxes) — reusar ese
+     * nombre para el dorado de marca rompería esos componentes.
+     */
+    --color-brand-primary: #1B3A5C;
+    --color-brand-accent: #C08A2E;
+    --color-canvas: #F7F5F1;
+    --color-ink: #1C1B19;
+    --color-subtle: #726F65;
+    --color-hairline: #E4E0D8;
 
     --color-zinc-50: #fafafa;
     --color-zinc-100: #f5f5f5;

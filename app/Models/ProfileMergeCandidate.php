@@ -20,12 +20,14 @@ class ProfileMergeCandidate extends Model
         'status',
         'resolved_by_user_id',
         'kept_profile_id',
+        'moved_records',
         'resolved_at',
     ];
 
     protected $casts = [
         'matched_by' => MatchedBy::class,
         'status' => MergeCandidateStatus::class,
+        'moved_records' => 'array',
         'resolved_at' => 'datetime',
     ];
 

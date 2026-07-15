@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\CompanyUserRole;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class Company extends Model
 {
@@ -18,6 +20,8 @@ class Company extends Model
         'is_active',
         'epayco_p_cust_id_cliente',
         'epayco_p_key',
+        'notify_new_leads',
+        'slack_webhook_url',
     ];
 
     protected $hidden = [
@@ -26,6 +30,7 @@ class Company extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
+        'notify_new_leads' => 'boolean',
     ];
 
     // ── Relaciones ──────────────────────────────────────────────
@@ -34,8 +39,18 @@ class Company extends Model
     {
         return $this->belongsToMany(User::class, 'company_user')
             ->using(CompanyUser::class)
-            ->withPivot('role')
             ->withTimestamps();
+    }
+
+    /**
+     * Usuarios con rol admin en esta empresa. El rol vive en Spatie
+     * (teams escopeados por company_id), no en el pivot company_user.
+     */
+    public function admins(): Collection
+    {
+        setPermissionsTeamId($this->id);
+
+        return $this->users->filter(fn (User $user) => $user->roleInCompany($this) === CompanyUserRole::Admin);
     }
 
     public function profiles(): HasMany

@@ -7,6 +7,7 @@ use App\Models\LeadSource;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -54,7 +55,7 @@ class LeadSourceCrud extends Component implements HasActions, HasSchemas, HasTab
                 Action::make('editar')
                     ->label('Editar')
                     ->icon(Heroicon::PencilSquare)
-                    ->fillForm(fn (LeadSource $record): array => $record->only(['nombre', 'slug', 'is_active']))
+                    ->fillForm(fn (LeadSource $record): array => $record->only(['nombre', 'slug', 'color', 'is_active']))
                     ->schema($this->formSchema())
                     ->action(function (LeadSource $record, array $data): void {
                         $this->authorize('update', $record);
@@ -90,6 +91,9 @@ class LeadSourceCrud extends Component implements HasActions, HasSchemas, HasTab
                 ->live(onBlur: true)
                 ->afterStateUpdated(fn ($state, callable $set) => $set('slug', Str::slug($state))),
             TextInput::make('slug')->required(),
+            ColorPicker::make('color')
+                ->label('Color (punto de origen en los badges)')
+                ->default('#8B8578'),
             Toggle::make('is_active')->label('Activo')->default(true),
         ];
     }

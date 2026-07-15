@@ -16,6 +16,30 @@
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
                 </flux:sidebar.group>
+
+                @auth
+                    @php($currentCompany = auth()->user()->currentCompany())
+
+                    @if ($currentCompany)
+                        <flux:sidebar.group :heading="__('CRM')" class="grid">
+                            <livewire:company-switcher />
+
+                            <flux:sidebar.item icon="users" :href="route('companies.profiles.index', $currentCompany)" :current="request()->routeIs('companies.profiles.*')" wire:navigate>
+                                {{ __('Perfiles') }}
+                            </flux:sidebar.item>
+
+                            <flux:sidebar.item icon="exclamation-triangle" :href="route('companies.merge-candidates.index', $currentCompany)" :current="request()->routeIs('companies.merge-candidates.*')" wire:navigate>
+                                {{ __('Conflictos') }}
+                            </flux:sidebar.item>
+
+                            @if (auth()->user()->roleInCompany($currentCompany) === \App\Enums\CompanyUserRole::Admin)
+                                <flux:sidebar.item icon="cog-6-tooth" :href="route('companies.catalogs.lead-sources', $currentCompany)" :current="request()->routeIs('companies.catalogs.*')" wire:navigate>
+                                    {{ __('Catálogos') }}
+                                </flux:sidebar.item>
+                            @endif
+                        </flux:sidebar.group>
+                    @endif
+                @endauth
             </flux:sidebar.nav>
 
             <flux:spacer />
