@@ -1,6 +1,6 @@
 ---
 name: filament-standalone-components
-description: Uso de los componentes standalone de Filament v3 (Form, Table, Actions, Notifications) dentro de componentes Livewire propios, SIN el Panel Builder. Usar cuando se construyan listados, formularios, o vistas de detalle en el panel interno de este proyecto. Trigger en "componente Livewire", "tabla de perfiles", "formulario de", "listado de", o cualquier pantalla del panel interno.
+description: Uso de los componentes standalone de Filament v5 (Form, Table, Actions, Notifications) dentro de componentes Livewire propios, SIN el Panel Builder. Usar cuando se construyan listados, formularios, o vistas de detalle en el panel interno de este proyecto. Trigger en "componente Livewire", "tabla de perfiles", "formulario de", "listado de", o cualquier pantalla del panel interno.
 ---
 
 # Filament Standalone Components (sin Panel Builder)
