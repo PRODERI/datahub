@@ -37,13 +37,13 @@ class ProfileStatusHistoryTable extends Component implements HasActions, HasSche
             ->query(fn (): Builder => $this->profile->statusHistory()->getQuery())
             ->columns([
                 TextColumn::make('fromStatus.nombre')->label('Desde')->placeholder('—'),
-                TextColumn::make('toStatus.nombre')
+                TextColumn::make('to_status_badge')
                     ->label('Hacia')
-                    ->badge()
-                    ->color(fn ($record) => $record->toStatus?->color),
+                    ->html()
+                    ->getStateUsing(fn ($record) => view('components.status-badge', ['status' => $record->toStatus])->render()),
                 TextColumn::make('trigger_type')->label('Disparado por')->formatStateUsing(fn (TriggerType $state) => $state->label()),
                 TextColumn::make('changedByUser.name')->label('Comercial')->placeholder('Sistema'),
-                TextColumn::make('created_at')->label('Fecha')->dateTime('d/m/Y H:i'),
+                TextColumn::make('created_at')->label('Fecha')->dateTime('d/m/Y H:i')->extraCellAttributes(['class' => 'font-mono text-subtle']),
             ])
             ->toolbarActions([
                 Action::make('cambiarEstado')

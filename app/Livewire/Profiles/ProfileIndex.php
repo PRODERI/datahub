@@ -55,19 +55,16 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
                 ->search($this->tableSearch ?? null))
             ->columns([
                 TextColumn::make('nombre_completo')->label('Nombre')->searchable(false),
-                TextColumn::make('numero_documento')->label('Documento'),
+                TextColumn::make('numero_documento')->label('Documento')->extraCellAttributes(['class' => 'font-mono text-subtle']),
                 TextColumn::make('email'),
-                TextColumn::make('status.nombre')
+                TextColumn::make('status_badge')
                     ->label('Estado')
-                    ->badge()
-                    ->color(fn (Profile $record) => $record->status?->color),
-                TextColumn::make('lead_source')
-                    ->label('Origen')
-                    ->getStateUsing(fn (Profile $record) => $record->formSubmissions()
-                        ->latest()
-                        ->with('form.leadSource')
-                        ->first()?->form?->leadSource?->nombre ?? 'Manual'),
-                TextColumn::make('created_at')->label('Creado')->dateTime('d/m/Y H:i'),
+                    ->html()
+                    ->getStateUsing(fn (Profile $record) => view('components.status-badge', [
+                        'status' => $record->status,
+                        'origin' => $record->formSubmissions()->latest()->with('form.leadSource')->first()?->form?->leadSource,
+                    ])->render()),
+                TextColumn::make('created_at')->label('Creado')->dateTime('d/m/Y H:i')->extraCellAttributes(['class' => 'font-mono text-subtle']),
             ])
             ->filters([
                 SelectFilter::make('profile_status_id')
@@ -105,6 +102,7 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
             ->toolbarActions([
                 Action::make('crear')
                     ->label('Crear perfil')
+                    ->color('accent')
                     ->schema([
                         TextInput::make('numero_documento')->label('Número de documento'),
                         TextInput::make('email')->email(),

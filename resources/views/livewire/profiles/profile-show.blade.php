@@ -1,6 +1,9 @@
 <div>
-    <flux:heading size="xl">{{ $profile->nombre_completo ?: __('Perfil sin nombre') }}</flux:heading>
-    <flux:text class="mb-6 mt-1">{{ $profile->email }} · {{ $profile->numero_documento }}</flux:text>
+    <div class="flex items-center gap-3">
+        <flux:heading size="xl">{{ $profile->nombre_completo ?: __('Perfil sin nombre') }}</flux:heading>
+        <x-status-badge :status="$profile->status" :origin="$profile->formSubmissions()->latest()->with('form.leadSource')->first()?->form?->leadSource" />
+    </div>
+    <flux:text class="mb-6 mt-1 font-mono text-subtle">{{ $profile->email }} · {{ $profile->numero_documento }}</flux:text>
 
     <div class="mb-6 flex gap-2">
         <flux:button size="sm" :variant="$activeTab === 'comentarios' ? 'primary' : 'ghost'" wire:click="setActiveTab('comentarios')">

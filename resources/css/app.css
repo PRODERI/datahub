@@ -5,6 +5,11 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../vendor/livewire/flux-pro/stubs/**/*.blade.php';
 @source '../../vendor/livewire/flux/stubs/**/*.blade.php';
+/* Filament standalone (Form/Table/Actions/Notifications) usa clases
+   Tailwind directo en sus vistas — sin esto, Tailwind las purga y los
+   componentes de Filament se renderizan sin estilos. */
+@source '../../vendor/filament/**/*.blade.php';
+@source '../../vendor/filament/**/*.php';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
