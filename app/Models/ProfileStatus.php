@@ -65,4 +65,9 @@ class ProfileStatus extends Model
     {
         return $query->orderBy('orden');
     }
+
+    public function scopeForCompany($query, string $companyId)
+    {
+        return $query->where('company_id', $companyId);
+    }
 }

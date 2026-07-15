@@ -57,4 +57,9 @@ class Product extends Model
     {
         return $query->where('is_active', true);
     }
+
+    public function scopeForCompany($query, string $companyId)
+    {
+        return $query->where('company_id', $companyId);
+    }
 }

@@ -1,5 +1,10 @@
 <?php
 
+use App\Livewire\Catalogs\BusinessLineCrud;
+use App\Livewire\Catalogs\LeadSourceCrud;
+use App\Livewire\Catalogs\ProductCrud;
+use App\Livewire\Catalogs\ProfileStatusCrud;
+use App\Livewire\MergeCandidates\MergeCandidateIndex;
 use App\Livewire\Profiles\ProfileIndex;
 use App\Livewire\Profiles\ProfileShow;
 use Illuminate\Support\Facades\Route;
@@ -16,6 +21,11 @@ Route::middleware(['auth', 'company.access'])
     ->group(function () {
         Route::livewire('profiles', ProfileIndex::class)->name('profiles.index');
         Route::livewire('profiles/{profile}', ProfileShow::class)->name('profiles.show');
+        Route::livewire('merge-candidates', MergeCandidateIndex::class)->name('merge-candidates.index');
+        Route::livewire('catalogs/lead-sources', LeadSourceCrud::class)->name('catalogs.lead-sources');
+        Route::livewire('catalogs/business-lines', BusinessLineCrud::class)->name('catalogs.business-lines');
+        Route::livewire('catalogs/products', ProductCrud::class)->name('catalogs.products');
+        Route::livewire('catalogs/profile-statuses', ProfileStatusCrud::class)->name('catalogs.profile-statuses');
     });
 
 require __DIR__.'/settings.php';

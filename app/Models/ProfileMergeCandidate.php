@@ -58,4 +58,9 @@ class ProfileMergeCandidate extends Model
     {
         return $query->where('status', MergeCandidateStatus::Pending);
     }
+
+    public function scopeForCompany($query, string $companyId)
+    {
+        return $query->where('company_id', $companyId);
+    }
 }
