@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Providers;
+
+use App\Models\ApiClient;
+use App\Models\BusinessLine;
+use App\Models\Company;
+use App\Models\Form;
+use App\Models\LeadSource;
+use App\Models\Product;
+use App\Models\Profile;
+use App\Models\ProfileMergeCandidate;
+use App\Models\ProfileStatus;
+use App\Policies\CatalogPolicy;
+use App\Policies\CompanyPolicy;
+use App\Policies\ProfileMergeCandidatePolicy;
+use App\Policies\ProfilePolicy;
+use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        //
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        $this->configureDefaults();
+        $this->configurePolicies();
+        $this->configureRateLimiting();
+    }
+
+    /**
+     * Throttle por api_client, no por IP — varios formularios pueden
+     * compartir servidor de origen. Resuelve el ApiClient por su propia
+     * cuenta (no depende de que 'auth.api_client' haya corrido antes) para
+     * poder usar rate_limit_per_minute configurado por cliente.
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('api-client', function (Request $request) {
+            $apiClient = $request->bearerToken()
+                ? ApiClient::findByPlainKey($request->bearerToken())
+                : null;
+
+            return Limit::perMinute($apiClient?->rate_limit_per_minute ?? 60)
+                ->by($apiClient?->id ?? $request->ip());
+        });
+    }
+
+    /**
+     * Registra las Policies del dominio de negocio.
+     */
+    protected function configurePolicies(): void
+    {
+        Gate::policy(Profile::class, ProfilePolicy::class);
+        Gate::policy(Company::class, CompanyPolicy::class);
+        Gate::policy(ProfileMergeCandidate::class, ProfileMergeCandidatePolicy::class);
+
+        foreach ([LeadSource::class, BusinessLine::class, Product::class, ProfileStatus::class, Form::class, ApiClient::class] as $catalogModel) {
+            Gate::policy($catalogModel, CatalogPolicy::class);
+        }
+    }
+
+    /**
+     * Configure default behaviors for production-ready applications.
+     */
+    protected function configureDefaults(): void
+    {
+        Date::use(CarbonImmutable::class);
+
+        DB::prohibitDestructiveCommands(
+            app()->isProduction(),
+        );
+
+        Password::defaults(fn (): ?Password => app()->isProduction()
+            ? Password::min(12)
+                ->mixedCase()
+                ->letters()
+                ->numbers()
+                ->symbols()
+                ->uncompromised()
+            : null,
+        );
+    }
+}

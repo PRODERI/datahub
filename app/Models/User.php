@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Models;
+
+// Nota: este es el User estándar de Laravel con la relación `companies()`
+// agregada. Si ya tienes campos custom en tu User, solo mergea el método
+// `companies()` y el use de BelongsToMany/CompanyUser — no reemplaces
+// el archivo completo si difiere del scaffold por defecto.
+
+use App\Enums\CompanyUserRole;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Traits\HasRoles;
+
+class User extends Authenticatable
+{
+    use HasFactory, HasRoles, HasUuids, Notifiable;
+
+    protected $fillable = [
+        'name',
+        'email',
+        'password',
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+        ];
+    }
+
+    // ── Relaciones ──────────────────────────────────────────────
+
+    public function companies(): BelongsToMany
+    {
+        return $this->belongsToMany(Company::class, 'company_user')
+            ->using(CompanyUser::class)
+            ->withTimestamps();
+    }
+
+    public function createdProfiles()
+    {
+        return $this->hasMany(Profile::class, 'created_by_user_id');
+    }
+
+    public function comments()
+    {
+        return $this->hasMany(ProfileComment::class);
+    }
+
+    /**
+     * ¿Pertenece este usuario a la empresa dada? Base para las Policies.
+     */
+    public function belongsToCompany(Company $company): bool
+    {
+        return $this->companies()->where('companies.id', $company->id)->exists();
+    }
+
+    /**
+     * Rol del usuario dentro de la empresa dada, o null si no pertenece.
+     * El rol vive en Spatie (teams escopeados por company_id), no en el
+     * pivot company_user — company_user solo responde "pertenece o no".
+     * Cachea en memoria durante el request para no repetir la query en
+     * cada chequeo de Policy dentro del mismo ciclo de vida.
+     */
+    public function roleInCompany(Company $company): ?CompanyUserRole
+    {
+        static $cache = [];
+
+        if (! array_key_exists($company->id, $cache)) {
+            setPermissionsTeamId($company->id);
+            $roleName = $this->roles()->first()?->name;
+            $cache[$company->id] = $roleName ? CompanyUserRole::from($roleName) : null;
+        }
+
+        return $cache[$company->id];
+    }
+}
