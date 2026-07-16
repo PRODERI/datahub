@@ -1,9 +1,12 @@
 <?php
 
+use App\Livewire\Admin\CompanyCrud;
+use App\Livewire\Admin\UserCrud;
 use App\Livewire\Catalogs\BusinessLineCrud;
 use App\Livewire\Catalogs\LeadSourceCrud;
 use App\Livewire\Catalogs\ProductCrud;
 use App\Livewire\Catalogs\ProfileStatusCrud;
+use App\Livewire\CompanySettings;
 use App\Livewire\MergeCandidates\MergeCandidateIndex;
 use App\Livewire\Profiles\ProfileIndex;
 use App\Livewire\Profiles\ProfileShow;
@@ -14,6 +17,13 @@ Route::view('/', 'welcome')->name('home');
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
 });
+
+Route::middleware(['auth', 'superadmin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::livewire('companies', CompanyCrud::class)->name('companies.index');
+    });
 
 Route::middleware(['auth', 'company.access'])
     ->prefix('companies/{company}')
@@ -26,6 +36,8 @@ Route::middleware(['auth', 'company.access'])
         Route::livewire('catalogs/business-lines', BusinessLineCrud::class)->name('catalogs.business-lines');
         Route::livewire('catalogs/products', ProductCrud::class)->name('catalogs.products');
         Route::livewire('catalogs/profile-statuses', ProfileStatusCrud::class)->name('catalogs.profile-statuses');
+        Route::livewire('settings', CompanySettings::class)->name('settings');
+        Route::livewire('users', UserCrud::class)->name('users.index');
     });
 
 require __DIR__.'/settings.php';

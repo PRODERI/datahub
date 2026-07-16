@@ -80,6 +80,7 @@ class ProductCrud extends Component implements HasActions, HasSchemas, HasTable
             ->toolbarActions([
                 Action::make('crear')
                     ->label('Crear producto')
+                    ->color('accent')
                     ->schema($this->formSchema())
                     ->action(function (array $data): void {
                         $this->authorize('create', [Product::class, $this->company]);

@@ -27,6 +27,7 @@ class User extends Authenticatable implements PasskeyUser
         'name',
         'email',
         'password',
+        'is_superadmin',
     ];
 
     protected $hidden = [
@@ -39,6 +40,7 @@ class User extends Authenticatable implements PasskeyUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_superadmin' => 'boolean',
         ];
     }
 
@@ -79,6 +81,15 @@ class User extends Authenticatable implements PasskeyUser
     public function belongsToCompany(Company $company): bool
     {
         return $this->companies()->where('companies.id', $company->id)->exists();
+    }
+
+    /**
+     * Rol de plataforma (crear/administrar cualquier empresa), ortogonal a
+     * admin/comercial que son roles por empresa vía Spatie teams.
+     */
+    public function isSuperAdmin(): bool
+    {
+        return $this->is_superadmin;
     }
 
     /**

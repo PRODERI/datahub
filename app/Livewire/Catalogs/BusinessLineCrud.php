@@ -73,6 +73,7 @@ class BusinessLineCrud extends Component implements HasActions, HasSchemas, HasT
             ->toolbarActions([
                 Action::make('crear')
                     ->label('Crear línea de negocio')
+                    ->color('accent')
                     ->schema($this->formSchema())
                     ->action(function (array $data): void {
                         $this->authorize('create', [BusinessLine::class, $this->company]);

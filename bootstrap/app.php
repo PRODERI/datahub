@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\AuthenticateApiClient;
+use App\Http\Middleware\EnsureBelongsToCompany;
+use App\Http\Middleware\EnsureIsSuperAdmin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,8 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'company.access' => \App\Http\Middleware\EnsureBelongsToCompany::class,
-            'auth.api_client' => \App\Http\Middleware\AuthenticateApiClient::class,
+            'company.access' => EnsureBelongsToCompany::class,
+            'auth.api_client' => AuthenticateApiClient::class,
+            'superadmin' => EnsureIsSuperAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -5,6 +5,7 @@ namespace App\Livewire\Profiles;
 use App\Enums\ProfileMatchStatus;
 use App\Models\BusinessLine;
 use App\Models\Company;
+use App\Models\DocumentType;
 use App\Models\LeadSource;
 use App\Models\Profile;
 use App\Models\ProfileStatus;
@@ -19,6 +20,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
@@ -53,6 +55,7 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
             ->query(fn (): Builder => Profile::query()
                 ->forCompany($this->company->id)
                 ->search($this->tableSearch ?? null))
+            ->recordUrl(fn (Profile $record) => route('companies.profiles.show', [$this->company, $record]))
             ->columns([
                 TextColumn::make('nombre_completo')->label('Nombre')->searchable(false),
                 TextColumn::make('numero_documento')->label('Documento')->extraCellAttributes(['class' => 'font-mono text-subtle']),
@@ -99,29 +102,88 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
                         ->when($data['desde'] ?? null, fn (Builder $q, $date) => $q->whereDate('created_at', '>=', $date))
                         ->when($data['hasta'] ?? null, fn (Builder $q, $date) => $q->whereDate('created_at', '<=', $date))),
             ])
+            ->recordActions([
+                Action::make('editar')
+                    ->label('Editar')
+                    ->icon(Heroicon::PencilSquare)
+                    ->fillForm(fn (Profile $record): array => [
+                        'document_type_id' => $record->document_type_id,
+                        'numero_documento' => $record->numero_documento,
+                        'email' => $record->email,
+                        'nombre_completo' => $record->nombre_completo,
+                        'telefono' => $record->telefono,
+                        'ciudad' => $record->ciudad,
+                        'pais' => $record->pais,
+                    ])
+                    ->schema($this->profileFormSchema())
+                    ->action(function (Profile $record, array $data): void {
+                        $this->authorize('update', $record);
+
+                        $conflict = app(ProfileMatchingService::class)->checkForConflictOnEdit(
+                            profile: $record,
+                            documentTypeId: $data['document_type_id'] ?? null,
+                            numeroDocumento: $data['numero_documento'] ?? null,
+                            email: $data['email'] ?? null,
+                        );
+
+                        if ($conflict) {
+                            // No se guarda el documento/email nuevo — queda
+                            // como estaba, el resto de campos sí se aplica.
+                            $record->update([
+                                'nombres' => $data['nombre_completo'] ?? null,
+                                'apellidos' => null,
+                                'telefono' => $data['telefono'] ?? null,
+                                'ciudad' => $data['ciudad'] ?? null,
+                                'pais' => $data['pais'] ?? null,
+                            ]);
+
+                            Notification::make()
+                                ->title('Documento o email coincide con otro perfil')
+                                ->body('No se actualizó ese dato — se dejó un candidato de fusión pendiente en Conflictos.')
+                                ->warning()
+                                ->send();
+
+                            return;
+                        }
+
+                        $record->update([
+                            'document_type_id' => $data['document_type_id'] ?? null,
+                            'numero_documento' => $data['numero_documento'] ?? null,
+                            'email' => $data['email'] ?? null,
+                            'nombres' => $data['nombre_completo'] ?? null,
+                            'apellidos' => null,
+                            'telefono' => $data['telefono'] ?? null,
+                            'ciudad' => $data['ciudad'] ?? null,
+                            'pais' => $data['pais'] ?? null,
+                        ]);
+
+                        Notification::make()->title('Perfil actualizado')->success()->send();
+                    }),
+            ])
             ->toolbarActions([
                 Action::make('crear')
                     ->label('Crear perfil')
                     ->color('accent')
                     ->schema([
-                        TextInput::make('numero_documento')->label('Número de documento'),
-                        TextInput::make('email')->email(),
-                        TextInput::make('nombre_completo')->label('Nombre completo')->required(),
-                        TextInput::make('telefono')->label('Teléfono'),
-                        TextInput::make('ciudad'),
-                        TextInput::make('pais')->label('País'),
+                        ...$this->profileFormSchema(),
+                        Select::make('profile_status_id')
+                            ->label('Estado inicial')
+                            ->helperText('Si lo dejas vacío, se usa el estado por defecto de la empresa.')
+                            ->options(fn () => ProfileStatus::where('company_id', $this->company->id)->pluck('nombre', 'id')),
                     ])
                     ->action(function (array $data): void {
                         $this->authorize('create', [Profile::class, $this->company]);
 
                         $result = app(ProfileMatchingService::class)->createOrMatch([
                             'company_id' => $this->company->id,
+                            'document_type_id' => $data['document_type_id'] ?? null,
                             'numero_documento' => $data['numero_documento'] ?? null,
                             'email' => $data['email'] ?? null,
                             'nombres' => $data['nombre_completo'] ?? null,
                             'telefono' => $data['telefono'] ?? null,
                             'ciudad' => $data['ciudad'] ?? null,
                             'pais' => $data['pais'] ?? null,
+                            'profile_status_id' => $data['profile_status_id'] ?? null,
                             'created_by_user_id' => auth()->id(),
                         ], source: 'manual');
 
@@ -155,7 +217,29 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
                             }
                         }
                     }),
-            ]);
+            ])
+            ->defaultSort('created_at', 'desc');
+    }
+
+    /**
+     * Campos compartidos entre "Crear perfil" y "Editar" — todo salvo el
+     * estado, que en creación es opcional (cae al default de la empresa) y
+     * en edición se cambia únicamente vía la acción "Cambiar estado" de
+     * ProfileStatusHistoryTable, para no perder el historial de auditoría.
+     */
+    protected function profileFormSchema(): array
+    {
+        return [
+            Select::make('document_type_id')
+                ->label('Tipo de documento')
+                ->options(fn () => DocumentType::query()->active()->pluck('nombre', 'id')),
+            TextInput::make('numero_documento')->label('Número de documento'),
+            TextInput::make('email')->email(),
+            TextInput::make('nombre_completo')->label('Nombre completo')->required(),
+            TextInput::make('telefono')->label('Teléfono'),
+            TextInput::make('ciudad'),
+            TextInput::make('pais')->label('País'),
+        ];
     }
 
     public function render(): View

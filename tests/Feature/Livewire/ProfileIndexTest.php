@@ -2,7 +2,9 @@
 
 use App\Livewire\Profiles\ProfileIndex;
 use App\Models\Company;
+use App\Models\DocumentType;
 use App\Models\Profile;
+use App\Models\ProfileMergeCandidate;
 use App\Models\ProfileStatus;
 use App\Models\Role;
 use App\Models\User;
@@ -52,4 +54,77 @@ test('un usuario que no pertenece a la empresa no puede ver el listado', functio
     Livewire::actingAs($outsider)
         ->test(ProfileIndex::class, ['company' => $company])
         ->assertForbidden();
+});
+
+test('crear perfil permite elegir un estado inicial distinto al default', function () {
+    [$company, $user] = profileIndexFixtures();
+
+    $afiliado = ProfileStatus::create([
+        'company_id' => $company->id,
+        'nombre' => 'Afiliado',
+        'slug' => 'afiliado',
+    ]);
+
+    Livewire::actingAs($user)
+        ->test(ProfileIndex::class, ['company' => $company])
+        ->callTableAction('crear', data: [
+            'nombre_completo' => 'Nuevo Perfil',
+            'email' => 'nuevo@email.com',
+            'profile_status_id' => $afiliado->id,
+        ])
+        ->assertOk();
+
+    $profile = Profile::where('email', 'nuevo@email.com')->firstOrFail();
+    expect($profile->profile_status_id)->toBe($afiliado->id);
+});
+
+test('editar perfil actualiza los campos basicos sin tocar el estado', function () {
+    [$company, $user, $profile] = profileIndexFixtures();
+
+    Livewire::actingAs($user)
+        ->test(ProfileIndex::class, ['company' => $company])
+        ->callTableAction('editar', $profile, data: [
+            'nombre_completo' => 'Juan Pérez Editado',
+            'email' => $profile->email,
+            'telefono' => '3001234567',
+            'ciudad' => 'Bogotá',
+        ])
+        ->assertOk();
+
+    $profile->refresh();
+    expect($profile->nombres)->toBe('Juan Pérez Editado');
+    expect($profile->telefono)->toBe('3001234567');
+    expect($profile->ciudad)->toBe('Bogotá');
+});
+
+test('editar perfil con documento que coincide con otro perfil no lo guarda y deja un merge candidate', function () {
+    [$company, $user, $profile] = profileIndexFixtures();
+
+    $cc = DocumentType::firstOrCreate(['codigo' => 'CC'], ['nombre' => 'Cédula de Ciudadanía']);
+
+    $status = ProfileStatus::where('company_id', $company->id)->firstOrFail();
+    $otherProfile = Profile::create([
+        'company_id' => $company->id,
+        'nombres' => 'Otro Perfil',
+        'document_type_id' => $cc->id,
+        'numero_documento' => '999888777',
+        'profile_status_id' => $status->id,
+    ]);
+
+    Livewire::actingAs($user)
+        ->test(ProfileIndex::class, ['company' => $company])
+        ->callTableAction('editar', $profile, data: [
+            'nombre_completo' => $profile->nombre_completo,
+            'document_type_id' => $cc->id,
+            'numero_documento' => '999888777',
+            'email' => $profile->email,
+        ])
+        ->assertOk();
+
+    $profile->refresh();
+    expect($profile->numero_documento)->not->toBe('999888777');
+    expect(ProfileMergeCandidate::where('company_id', $company->id)->count())->toBe(1);
+
+    $candidate = ProfileMergeCandidate::where('company_id', $company->id)->firstOrFail();
+    expect([$candidate->profile_id_a, $candidate->profile_id_b])->toContain($profile->id, $otherProfile->id);
 });

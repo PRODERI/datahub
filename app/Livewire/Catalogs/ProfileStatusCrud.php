@@ -47,7 +47,10 @@ class ProfileStatusCrud extends Component implements HasActions, HasSchemas, Has
         return $table
             ->query(fn (): Builder => ProfileStatus::query()->forCompany($this->company->id)->ordered())
             ->columns([
-                TextColumn::make('nombre')->badge()->color(fn (ProfileStatus $record) => $record->color),
+                TextColumn::make('nombre_badge')
+                    ->label('Nombre')
+                    ->html()
+                    ->getStateUsing(fn (ProfileStatus $record) => view('components.status-badge', ['status' => $record])->render()),
                 TextColumn::make('slug'),
                 TextColumn::make('orden'),
                 IconColumn::make('is_default')->label('Por defecto')->boolean(),
@@ -78,6 +81,7 @@ class ProfileStatusCrud extends Component implements HasActions, HasSchemas, Has
             ->toolbarActions([
                 Action::make('crear')
                     ->label('Crear estado')
+                    ->color('accent')
                     ->schema($this->formSchema())
                     ->action(function (array $data): void {
                         $this->authorize('create', [ProfileStatus::class, $this->company]);

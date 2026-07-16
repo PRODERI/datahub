@@ -59,12 +59,76 @@ class ProfileMatchingService
                 'apellidos' => $data['apellidos'] ?? null,
                 'ciudad' => $data['ciudad'] ?? null,
                 'pais' => $data['pais'] ?? null,
-                'profile_status_id' => $this->defaultStatusId($data['company_id']),
+                // Un comercial creando manualmente puede saber que el perfil
+                // ya es "Afiliado"/"Asociado" desde el inicio — si no manda
+                // nada, cae al estado por defecto de la empresa como siempre.
+                'profile_status_id' => $data['profile_status_id'] ?? $this->defaultStatusId($data['company_id']),
                 'created_by_user_id' => $data['created_by_user_id'] ?? null,
             ]);
 
             return new ProfileMatchResult($profile, ProfileMatchStatus::Created);
         });
+    }
+
+    /**
+     * Un perfil ya existente se puede editar (nombre, documento, email,
+     * etc.) desde el panel. Si el nuevo documento o email coincidiría con
+     * OTRO perfil distinto de la misma empresa, no se guarda ese cambio
+     * silenciosamente — se deja un ProfileMergeCandidate pendiente, igual
+     * que en la ingesta, y quien llama decide qué campos sí aplicar.
+     */
+    public function checkForConflictOnEdit(
+        Profile $profile,
+        ?string $documentTypeId,
+        ?string $numeroDocumento,
+        ?string $email,
+    ): ?ProfileMergeCandidate {
+        $numeroDocumento = filled($numeroDocumento) ? preg_replace('/\D/', '', $numeroDocumento) : null;
+        $email = filled($email) ? strtolower(trim($email)) : null;
+
+        $conflictingProfile = null;
+        $matchedBy = null;
+
+        if (filled($numeroDocumento) && filled($documentTypeId)) {
+            $conflictingProfile = Profile::query()
+                ->where('company_id', $profile->company_id)
+                ->where('id', '!=', $profile->id)
+                ->where('document_type_id', $documentTypeId)
+                ->where('numero_documento', $numeroDocumento)
+                ->first();
+
+            if ($conflictingProfile) {
+                $matchedBy = MatchedBy::Documento;
+            }
+        }
+
+        if (! $conflictingProfile && filled($email)) {
+            $conflictingProfile = Profile::query()
+                ->where('company_id', $profile->company_id)
+                ->where('id', '!=', $profile->id)
+                ->where('email', $email)
+                ->first();
+
+            if ($conflictingProfile) {
+                $matchedBy = MatchedBy::Email;
+            }
+        }
+
+        if (! $conflictingProfile) {
+            return null;
+        }
+
+        return ProfileMergeCandidate::firstOrCreate(
+            [
+                'company_id' => $profile->company_id,
+                'profile_id_a' => $profile->id,
+                'profile_id_b' => $conflictingProfile->id,
+            ],
+            [
+                'matched_by' => $matchedBy,
+                'status' => MergeCandidateStatus::Pending,
+            ]
+        );
     }
 
     /**

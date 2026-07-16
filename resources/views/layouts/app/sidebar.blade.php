@@ -44,15 +44,31 @@
 
             <flux:spacer />
 
-            <flux:sidebar.nav>
-                <flux:sidebar.item icon="folder-git-2" href="https://github.com/laravel/livewire-starter-kit" target="_blank">
-                    {{ __('Repository') }}
-                </flux:sidebar.item>
+            @auth
+                @php($isCompanyAdmin = $currentCompany && auth()->user()->roleInCompany($currentCompany) === \App\Enums\CompanyUserRole::Admin)
 
-                <flux:sidebar.item icon="book-open-text" href="https://laravel.com/docs/starter-kits#livewire" target="_blank">
-                    {{ __('Documentation') }}
-                </flux:sidebar.item>
-            </flux:sidebar.nav>
+                @if ($isCompanyAdmin || auth()->user()->isSuperAdmin())
+                    <flux:sidebar.nav>
+                        <flux:sidebar.group :heading="__('Administración')" class="grid">
+                            @if ($isCompanyAdmin)
+                                <flux:sidebar.item icon="cog-6-tooth" :href="route('companies.settings', $currentCompany)" :current="request()->routeIs('companies.settings')" wire:navigate>
+                                    {{ __('Configuración') }}
+                                </flux:sidebar.item>
+
+                                <flux:sidebar.item icon="user-group" :href="route('companies.users.index', $currentCompany)" :current="request()->routeIs('companies.users.*')" wire:navigate>
+                                    {{ __('Usuarios') }}
+                                </flux:sidebar.item>
+                            @endif
+
+                            @if (auth()->user()->isSuperAdmin())
+                                <flux:sidebar.item icon="building-office-2" :href="route('admin.companies.index')" :current="request()->routeIs('admin.companies.*')" wire:navigate>
+                                    {{ __('Empresas') }}
+                                </flux:sidebar.item>
+                            @endif
+                        </flux:sidebar.group>
+                    </flux:sidebar.nav>
+                @endif
+            @endauth
 
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
         </flux:sidebar>
@@ -90,7 +106,7 @@
 
                     <flux:menu.radio.group>
                         <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>
-                            {{ __('Settings') }}
+                            {{ __('Mi cuenta') }}
                         </flux:menu.item>
                     </flux:menu.radio.group>
 
