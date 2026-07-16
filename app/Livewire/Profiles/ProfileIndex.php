@@ -55,11 +55,14 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
             ->query(fn (): Builder => Profile::query()
                 ->forCompany($this->company->id)
                 ->search($this->tableSearch ?? null))
+            ->searchable()
+            ->searchPlaceholder('Buscar por nombre, documento o email')
             ->recordUrl(fn (Profile $record) => route('companies.profiles.show', [$this->company, $record]))
             ->columns([
                 TextColumn::make('nombre_completo')->label('Nombre')->searchable(false),
                 TextColumn::make('numero_documento')->label('Documento')->extraCellAttributes(['class' => 'font-mono text-subtle']),
                 TextColumn::make('email'),
+                TextColumn::make('telefono')->label('Teléfono')->placeholder('—'),
                 TextColumn::make('status_badge')
                     ->label('Estado')
                     ->html()

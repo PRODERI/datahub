@@ -1,4 +1,8 @@
 <div>
+    <flux:button size="sm" variant="ghost" icon="arrow-left" :href="route('companies.catalogs.forms', $company)" wire:navigate class="mb-4">
+        {{ __('Volver a Formularios') }}
+    </flux:button>
+
     <flux:heading size="xl">{{ __('API keys') }}</flux:heading>
     <flux:text class="mb-6 mt-1">{{ $company->nombre }} — {{ $form->nombre }}</flux:text>
 

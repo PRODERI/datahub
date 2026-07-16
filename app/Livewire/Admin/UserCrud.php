@@ -6,6 +6,7 @@ use App\Enums\CompanyPermission;
 use App\Models\Company;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\UserCredentialsAssigned;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -121,10 +122,20 @@ class UserCrud extends Component implements HasActions, HasSchemas, HasTable
                             ]
                         );
 
+                        $isNewUser = $user->wasRecentlyCreated;
+
                         $this->company->users()->syncWithoutDetaching([$user->id]);
 
                         setPermissionsTeamId($this->company->id);
                         $user->syncRoles([$data['role']]);
+
+                        // Solo si la cuenta se creó ahora — si el usuario ya
+                        // existía (se le agregó a una segunda empresa), la
+                        // contraseña que se tipeó aquí no es la suya real, no
+                        // se le puede mandar como si lo fuera.
+                        if ($isNewUser) {
+                            $user->notify(new UserCredentialsAssigned($this->company, $data['email'], $data['password']));
+                        }
 
                         Notification::make()->title('Usuario agregado')->success()->send();
                     }),

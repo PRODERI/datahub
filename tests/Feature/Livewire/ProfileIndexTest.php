@@ -47,6 +47,30 @@ test('un usuario autenticado de la empresa ve la tabla de perfiles', function ()
         ->assertSee('Juan Pérez');
 });
 
+test('el buscador filtra por nombre o por numero de documento', function () {
+    [$company, $user, $profile] = profileIndexFixtures();
+
+    $status = ProfileStatus::where('company_id', $company->id)->firstOrFail();
+    $otro = Profile::create([
+        'company_id' => $company->id,
+        'nombres' => 'María Gómez',
+        'numero_documento' => '1020304050',
+        'profile_status_id' => $status->id,
+    ]);
+
+    Livewire::actingAs($user)
+        ->test(ProfileIndex::class, ['company' => $company])
+        ->set('tableSearch', 'Juan')
+        ->assertSee('Juan Pérez')
+        ->assertDontSee('María Gómez');
+
+    Livewire::actingAs($user)
+        ->test(ProfileIndex::class, ['company' => $company])
+        ->set('tableSearch', '1020304050')
+        ->assertSee('María Gómez')
+        ->assertDontSee($profile->nombre_completo);
+});
+
 test('un usuario que no pertenece a la empresa no puede ver el listado', function () {
     [$company] = profileIndexFixtures();
     $outsider = User::factory()->create();

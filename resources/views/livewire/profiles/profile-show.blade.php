@@ -1,4 +1,8 @@
 <div>
+    <flux:button size="sm" variant="ghost" icon="arrow-left" :href="route('companies.profiles.index', $company)" wire:navigate class="mb-4">
+        {{ __('Volver a Perfiles') }}
+    </flux:button>
+
     <div class="flex items-center gap-3">
         <flux:heading size="xl">{{ $profile->nombre_completo ?: __('Perfil sin nombre') }}</flux:heading>
         <x-status-badge :status="$profile->status" :origin="$profile->formSubmissions()->latest()->with('form.leadSource')->first()?->form?->leadSource" />
