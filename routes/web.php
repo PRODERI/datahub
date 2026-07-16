@@ -8,6 +8,7 @@ use App\Livewire\Catalogs\BusinessLineCrud;
 use App\Livewire\Catalogs\FormCrud;
 use App\Livewire\Catalogs\LeadSourceCrud;
 use App\Livewire\Catalogs\ProductCrud;
+use App\Livewire\Catalogs\ProfileImportCrud;
 use App\Livewire\Catalogs\ProfileStatusCrud;
 use App\Livewire\CompanySettings;
 use App\Livewire\MergeCandidates\MergeCandidateIndex;
@@ -40,6 +41,7 @@ Route::middleware(['auth', 'company.access'])
         Route::livewire('catalogs/products', ProductCrud::class)->name('catalogs.products');
         Route::livewire('catalogs/profile-statuses', ProfileStatusCrud::class)->name('catalogs.profile-statuses');
         Route::livewire('catalogs/forms', FormCrud::class)->name('catalogs.forms');
+        Route::livewire('catalogs/imports', ProfileImportCrud::class)->name('catalogs.imports');
         Route::livewire('forms/{form}/api-clients', ApiClientCrud::class)->name('forms.api-clients');
         Route::livewire('settings', CompanySettings::class)->name('settings');
         Route::livewire('users', UserCrud::class)->name('users.index');

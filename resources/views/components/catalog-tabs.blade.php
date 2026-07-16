@@ -21,4 +21,7 @@
     <flux:button size="sm" :variant="request()->routeIs('companies.catalogs.forms') ? 'primary' : 'ghost'" :href="route('companies.catalogs.forms', $company)" wire:navigate>
         {{ __('Formularios') }}
     </flux:button>
+    <flux:button size="sm" :variant="request()->routeIs('companies.catalogs.imports') ? 'primary' : 'ghost'" :href="route('companies.catalogs.imports', $company)" wire:navigate>
+        {{ __('Importar') }}
+    </flux:button>
 </div>

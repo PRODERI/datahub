@@ -9,6 +9,7 @@ use App\Models\Form;
 use App\Models\LeadSource;
 use App\Models\Product;
 use App\Models\Profile;
+use App\Models\ProfileImport;
 use App\Models\ProfileMergeCandidate;
 use App\Models\ProfileStatus;
 use App\Policies\CatalogPolicy;
@@ -88,7 +89,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Company::class, CompanyPolicy::class);
         Gate::policy(ProfileMergeCandidate::class, ProfileMergeCandidatePolicy::class);
 
-        foreach ([LeadSource::class, BusinessLine::class, Product::class, ProfileStatus::class, Form::class, ApiClient::class] as $catalogModel) {
+        foreach ([LeadSource::class, BusinessLine::class, Product::class, ProfileStatus::class, Form::class, ApiClient::class, ProfileImport::class] as $catalogModel) {
             Gate::policy($catalogModel, CatalogPolicy::class);
         }
     }

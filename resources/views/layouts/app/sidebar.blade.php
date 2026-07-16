@@ -48,14 +48,14 @@
                     <flux:sidebar.nav>
                         <flux:sidebar.group :heading="__('Administración')" class="grid">
                             @if ($canManageCatalogs)
-                                <flux:sidebar.item icon="rectangle-stack" :href="route('companies.catalogs.lead-sources', $currentCompany)" :current="request()->routeIs('companies.catalogs.*')" wire:navigate>
-                                    {{ __('Catálogos') }}
+                                <flux:sidebar.item icon="cog-6-tooth" :href="route('companies.catalogs.lead-sources', $currentCompany)" :current="request()->routeIs('companies.catalogs.*')" wire:navigate>
+                                    {{ __('Configuración') }}
                                 </flux:sidebar.item>
                             @endif
 
                             @if ($canManageSettings)
-                                <flux:sidebar.item icon="cog-6-tooth" :href="route('companies.settings', $currentCompany)" :current="request()->routeIs('companies.settings')" wire:navigate>
-                                    {{ __('Configuración') }}
+                                <flux:sidebar.item icon="rectangle-stack" :href="route('companies.settings', $currentCompany)" :current="request()->routeIs('companies.settings')" wire:navigate>
+                                    {{ __('Notificaciones') }}
                                 </flux:sidebar.item>
                             @endif
 
