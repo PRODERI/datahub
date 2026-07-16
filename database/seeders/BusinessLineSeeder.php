@@ -14,19 +14,27 @@ class BusinessLineSeeder extends Seeder
      */
     public function run(): void
     {
+        Company::all()->each(fn (Company $company) => self::seedForCompany($company));
+    }
+
+    /**
+     * Expuesto como estático para que crear una empresa nueva desde el
+     * panel (App\Livewire\Admin\CompanyCrud) pueda darle los mismos
+     * catálogos por defecto sin duplicar esta lista en otro lugar.
+     */
+    public static function seedForCompany(Company $company): void
+    {
         $lineas = [
             ['nombre' => 'Cursos', 'slug' => 'cursos'],
             ['nombre' => 'Membresías', 'slug' => 'membresias'],
             ['nombre' => 'Certificaciones', 'slug' => 'certificaciones'],
         ];
 
-        Company::all()->each(function (Company $company) use ($lineas) {
-            foreach ($lineas as $linea) {
-                BusinessLine::updateOrCreate(
-                    ['company_id' => $company->id, 'slug' => $linea['slug']],
-                    ['nombre' => $linea['nombre'], 'is_active' => true]
-                );
-            }
-        });
+        foreach ($lineas as $linea) {
+            BusinessLine::updateOrCreate(
+                ['company_id' => $company->id, 'slug' => $linea['slug']],
+                ['nombre' => $linea['nombre'], 'is_active' => true]
+            );
+        }
     }
 }

@@ -29,7 +29,10 @@ class AuthenticateApiClient
 
         $apiClient = ApiClient::findByPlainKey($token);
 
-        if (! $apiClient) {
+        // Empresa desactivada = igual de inválida que una key desactivada —
+        // no se distingue el motivo en la respuesta (menos información para
+        // quien esté probando keys al azar).
+        if (! $apiClient || ! $apiClient->company->is_active) {
             return response()->json([
                 'error' => [
                     'code' => 'unauthenticated',

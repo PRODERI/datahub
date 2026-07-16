@@ -169,7 +169,7 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
                         Select::make('profile_status_id')
                             ->label('Estado inicial')
                             ->helperText('Si lo dejas vacío, se usa el estado por defecto de la empresa.')
-                            ->options(fn () => ProfileStatus::where('company_id', $this->company->id)->pluck('nombre', 'id')),
+                            ->options(fn () => ProfileStatus::where('company_id', $this->company->id)->active()->pluck('nombre', 'id')),
                     ])
                     ->action(function (array $data): void {
                         $this->authorize('create', [Profile::class, $this->company]);

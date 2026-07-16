@@ -43,7 +43,10 @@ class UserCrud extends Component implements HasActions, HasSchemas, HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(fn (): Builder => $this->company->users()->getQuery())
+            ->query(fn (): Builder => User::query()->whereHas(
+                'companies',
+                fn (Builder $query) => $query->where('companies.id', $this->company->id),
+            ))
             ->columns([
                 TextColumn::make('name')->label('Nombre'),
                 TextColumn::make('email')->extraCellAttributes(['class' => 'font-mono text-subtle']),

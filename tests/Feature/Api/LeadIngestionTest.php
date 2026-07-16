@@ -4,8 +4,8 @@ use App\Models\ApiClient;
 use App\Models\Company;
 use App\Models\DocumentType;
 use App\Models\Form;
-use App\Models\LeadSource;
 use App\Models\FormSubmission;
+use App\Models\LeadSource;
 use App\Models\Profile;
 use App\Models\ProfileMergeCandidate;
 use App\Models\ProfileStatus;
@@ -59,6 +59,25 @@ test('rechaza la petición con una api key inválida con 401', function () {
     ], [
         'Authorization' => 'Bearer key-invalida',
     ])->assertStatus(401);
+});
+
+test('rechaza la petición de una empresa desactivada con 401', function () {
+    $company = Company::create(['nombre' => 'ACME', 'slug' => 'acme', 'is_active' => false]);
+
+    $leadSource = LeadSource::create(['company_id' => $company->id, 'nombre' => 'Webinar', 'slug' => 'webinar']);
+    $form = Form::create(['company_id' => $company->id, 'lead_source_id' => $leadSource->id, 'nombre' => 'Registro']);
+
+    [$plainKey, $hash] = ApiClient::generateKey();
+    ApiClient::create([
+        'company_id' => $company->id,
+        'form_id' => $form->id,
+        'nombre' => 'Formulario Webinar',
+        'api_key_hash' => $hash,
+    ]);
+
+    $this->postJson('/api/v1/leads', [
+        'profile' => ['email' => 'cliente@email.com'],
+    ], ['Authorization' => "Bearer {$plainKey}"])->assertStatus(401);
 });
 
 test('rechaza sin numero_documento ni email con 422', function () {

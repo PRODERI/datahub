@@ -77,10 +77,13 @@ class User extends Authenticatable implements PasskeyUser
 
     /**
      * ¿Pertenece este usuario a la empresa dada? Base para las Policies.
+     * Un superadmin siempre pasa esto — si no, una empresa recién creada
+     * quedaría inaccesible para todos (ni siquiera quien la creó podría
+     * entrar a configurarla o invitar al primer admin real).
      */
     public function belongsToCompany(Company $company): bool
     {
-        return $this->companies()->where('companies.id', $company->id)->exists();
+        return $this->isSuperAdmin() || $this->companies()->where('companies.id', $company->id)->exists();
     }
 
     /**
@@ -89,7 +92,7 @@ class User extends Authenticatable implements PasskeyUser
      */
     public function isSuperAdmin(): bool
     {
-        return $this->is_superadmin;
+        return (bool) $this->is_superadmin;
     }
 
     /**
@@ -118,6 +121,10 @@ class User extends Authenticatable implements PasskeyUser
      */
     public function roleInCompany(Company $company): ?CompanyUserRole
     {
+        if ($this->isSuperAdmin()) {
+            return CompanyUserRole::Admin;
+        }
+
         static $cache = [];
 
         if (! array_key_exists($company->id, $cache)) {

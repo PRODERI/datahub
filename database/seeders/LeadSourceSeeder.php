@@ -13,6 +13,16 @@ class LeadSourceSeeder extends Seeder
      */
     public function run(): void
     {
+        Company::all()->each(fn (Company $company) => self::seedForCompany($company));
+    }
+
+    /**
+     * Expuesto como estático para que crear una empresa nueva desde el
+     * panel (App\Livewire\Admin\CompanyCrud) pueda darle los mismos
+     * catálogos por defecto sin duplicar esta lista en otro lugar.
+     */
+    public static function seedForCompany(Company $company): void
+    {
         $fuentes = [
             ['nombre' => 'Webinar', 'slug' => 'webinar', 'color' => '#C08A2E'],
             ['nombre' => 'Curso', 'slug' => 'curso', 'color' => '#6C63A6'],
@@ -21,13 +31,11 @@ class LeadSourceSeeder extends Seeder
             ['nombre' => 'Manual', 'slug' => 'manual', 'color' => '#8B8578'],
         ];
 
-        Company::all()->each(function (Company $company) use ($fuentes) {
-            foreach ($fuentes as $fuente) {
-                LeadSource::updateOrCreate(
-                    ['company_id' => $company->id, 'slug' => $fuente['slug']],
-                    ['nombre' => $fuente['nombre'], 'color' => $fuente['color'], 'is_active' => true]
-                );
-            }
-        });
+        foreach ($fuentes as $fuente) {
+            LeadSource::updateOrCreate(
+                ['company_id' => $company->id, 'slug' => $fuente['slug']],
+                ['nombre' => $fuente['nombre'], 'color' => $fuente['color'], 'is_active' => true]
+            );
+        }
     }
 }

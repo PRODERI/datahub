@@ -14,8 +14,8 @@ class CompanySeeder extends Seeder
     public function run(): void
     {
         $companies = [
-            ['nombre' => 'Empresa Uno', 'slug' => 'empresa-uno'],
-            ['nombre' => 'Empresa Dos', 'slug' => 'empresa-dos'],
+            ['nombre' => 'Proderi SAS', 'slug' => 'proderi-sas'],
+            ['nombre' => 'ACOFICUM', 'slug' => 'acoficum'],
         ];
 
         foreach ($companies as $company) {

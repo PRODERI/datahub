@@ -51,7 +51,10 @@ class ProfileProductsTable extends Component implements HasActions, HasSchemas, 
                     ->schema([
                         Select::make('product_id')
                             ->label('Producto')
-                            ->options(fn () => Product::where('company_id', $this->profile->company_id)->pluck('nombre', 'id'))
+                            ->options(fn () => Product::where('company_id', $this->profile->company_id)->active()->pluck('nombre', 'id'))
+                            ->helperText(fn () => Product::where('company_id', $this->profile->company_id)->active()->doesntExist()
+                                ? 'No hay productos configurados todavía — un admin puede crearlos en Catálogos → Productos.'
+                                : null)
                             ->required(),
                         DatePicker::make('fecha_adquisicion')->label('Fecha')->required()->default(now()),
                         TextInput::make('monto')->numeric(),

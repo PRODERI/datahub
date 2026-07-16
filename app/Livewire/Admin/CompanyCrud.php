@@ -3,6 +3,9 @@
 namespace App\Livewire\Admin;
 
 use App\Models\Company;
+use Database\Seeders\BusinessLineSeeder;
+use Database\Seeders\LeadSourceSeeder;
+use Database\Seeders\ProfileStatusSeeder;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -46,6 +49,16 @@ class CompanyCrud extends Component implements HasActions, HasSchemas, HasTable
                 TextColumn::make('created_at')->label('Creada')->dateTime('d/m/Y')->extraCellAttributes(['class' => 'font-mono text-subtle']),
             ])
             ->recordActions([
+                Action::make('perfiles')
+                    ->label('Perfiles')
+                    ->color('gray')
+                    ->icon(Heroicon::Users)
+                    ->url(fn (Company $record) => route('companies.profiles.index', $record)),
+                Action::make('usuarios')
+                    ->label('Usuarios')
+                    ->color('gray')
+                    ->icon(Heroicon::UserGroup)
+                    ->url(fn (Company $record) => route('companies.users.index', $record)),
                 Action::make('editar')
                     ->label('Editar')
                     ->icon(Heroicon::PencilSquare)
@@ -61,9 +74,22 @@ class CompanyCrud extends Component implements HasActions, HasSchemas, HasTable
                     ->color('accent')
                     ->schema($this->formSchema())
                     ->action(function (array $data): void {
-                        Company::create($data);
+                        $company = Company::create($data);
 
-                        Notification::make()->title('Empresa creada')->success()->send();
+                        // Sin esto, la empresa nace sin ningún estado/fuente/
+                        // línea de negocio y ProfileMatchingService no tiene
+                        // a qué estado por defecto asignar un perfil nuevo —
+                        // mismos defaults que database/seeders para las
+                        // empresas iniciales, ahora reutilizables aquí.
+                        ProfileStatusSeeder::seedForCompany($company);
+                        LeadSourceSeeder::seedForCompany($company);
+                        BusinessLineSeeder::seedForCompany($company);
+
+                        Notification::make()
+                            ->title('Empresa creada')
+                            ->body('Se le crearon catálogos por defecto (estados, fuentes, líneas de negocio). Ve a Usuarios de esta empresa para agregar su primer admin.')
+                            ->success()
+                            ->send();
                     }),
             ]);
     }
@@ -75,7 +101,9 @@ class CompanyCrud extends Component implements HasActions, HasSchemas, HasTable
                 ->required()
                 ->live(onBlur: true)
                 ->afterStateUpdated(fn ($state, callable $set) => $set('slug', Str::slug($state))),
-            TextInput::make('slug')->required(),
+            TextInput::make('slug')
+                ->required()
+                ->unique(table: 'companies', column: 'slug', ignoreRecord: true),
             TextInput::make('epayco_p_cust_id_cliente')->label('ePayco — p_cust_id_cliente'),
             TextInput::make('epayco_p_key')->label('ePayco — p_key')->password()->revealable(),
             Toggle::make('is_active')->label('Activa')->default(true),

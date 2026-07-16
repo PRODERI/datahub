@@ -51,7 +51,7 @@ class ProfileStatusHistoryTable extends Component implements HasActions, HasSche
                     ->schema([
                         Select::make('to_status_id')
                             ->label('Nuevo estado')
-                            ->options(fn () => ProfileStatus::where('company_id', $this->profile->company_id)->pluck('nombre', 'id'))
+                            ->options(fn () => ProfileStatus::where('company_id', $this->profile->company_id)->active()->pluck('nombre', 'id'))
                             ->required(),
                         Textarea::make('note')->label('Nota (opcional)'),
                     ])

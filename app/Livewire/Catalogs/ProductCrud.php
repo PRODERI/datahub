@@ -98,12 +98,12 @@ class ProductCrud extends Component implements HasActions, HasSchemas, HasTable
             TextInput::make('precio_referencia')->label('Precio de referencia')->numeric(),
             Select::make('business_line_id')
                 ->label('Línea de negocio')
-                ->options(fn () => BusinessLine::forCompany($this->company->id)->pluck('nombre', 'id'))
+                ->options(fn () => BusinessLine::forCompany($this->company->id)->active()->pluck('nombre', 'id'))
                 ->required(),
             Select::make('triggers_status_id')
                 ->label('Al comprarlo, cambia el estado a')
                 ->helperText('Opcional — deja vacío si este producto no debe disparar un cambio de estado automático.')
-                ->options(fn () => ProfileStatus::forCompany($this->company->id)->pluck('nombre', 'id')),
+                ->options(fn () => ProfileStatus::forCompany($this->company->id)->active()->pluck('nombre', 'id')),
             Toggle::make('is_active')->label('Activo')->default(true),
         ];
     }

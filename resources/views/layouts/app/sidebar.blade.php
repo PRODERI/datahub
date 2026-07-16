@@ -22,7 +22,7 @@
 
                     @if ($currentCompany)
                         <flux:sidebar.group :heading="__('CRM')" class="grid">
-                            <livewire:company-switcher />
+                            {{-- <livewire:company-switcher /> --}}
 
                             <flux:sidebar.item icon="users" :href="route('companies.profiles.index', $currentCompany)" :current="request()->routeIs('companies.profiles.*')" wire:navigate>
                                 {{ __('Perfiles') }}
@@ -31,12 +31,6 @@
                             <flux:sidebar.item icon="exclamation-triangle" :href="route('companies.merge-candidates.index', $currentCompany)" :current="request()->routeIs('companies.merge-candidates.*')" wire:navigate>
                                 {{ __('Conflictos') }}
                             </flux:sidebar.item>
-
-                            @if (auth()->user()->roleInCompany($currentCompany) === \App\Enums\CompanyUserRole::Admin)
-                                <flux:sidebar.item icon="cog-6-tooth" :href="route('companies.catalogs.lead-sources', $currentCompany)" :current="request()->routeIs('companies.catalogs.*')" wire:navigate>
-                                    {{ __('Catálogos') }}
-                                </flux:sidebar.item>
-                            @endif
                         </flux:sidebar.group>
                     @endif
                 @endauth
@@ -51,6 +45,10 @@
                     <flux:sidebar.nav>
                         <flux:sidebar.group :heading="__('Administración')" class="grid">
                             @if ($isCompanyAdmin)
+                                <flux:sidebar.item icon="rectangle-stack" :href="route('companies.catalogs.lead-sources', $currentCompany)" :current="request()->routeIs('companies.catalogs.*')" wire:navigate>
+                                    {{ __('Catálogos') }}
+                                </flux:sidebar.item>
+
                                 <flux:sidebar.item icon="cog-6-tooth" :href="route('companies.settings', $currentCompany)" :current="request()->routeIs('companies.settings')" wire:navigate>
                                     {{ __('Configuración') }}
                                 </flux:sidebar.item>
