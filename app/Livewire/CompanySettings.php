@@ -4,7 +4,6 @@ namespace App\Livewire;
 
 use App\Enums\CompanyPermission;
 use App\Models\Company;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
@@ -29,7 +28,7 @@ class CompanySettings extends Component implements HasSchemas
 
         $this->company = $company;
 
-        $this->form->fill($company->only(['notify_new_leads', 'slack_webhook_url']));
+        $this->form->fill($company->only(['notify_new_leads']));
     }
 
     protected function authorizeAdmin(Company $company): bool
@@ -43,11 +42,7 @@ class CompanySettings extends Component implements HasSchemas
             ->components([
                 Toggle::make('notify_new_leads')
                     ->label('Notificar leads nuevos')
-                    ->helperText('Si está activo, los admins de la empresa reciben un correo cada vez que entra un lead nuevo por la API. Los conflictos de duplicados siempre notifican, sin importar esta opción.'),
-                TextInput::make('slack_webhook_url')
-                    ->label('Webhook de Slack (opcional)')
-                    ->url()
-                    ->helperText('Si se configura, además del correo se manda un mensaje corto a este canal de Slack.'),
+                    ->helperText('Si está activo, los comerciales de la empresa reciben un correo cada vez que entra un lead nuevo por la API. Los conflictos de duplicados siempre se notifican a los admins, sin importar esta opción.'),
             ])
             ->statePath('data');
     }

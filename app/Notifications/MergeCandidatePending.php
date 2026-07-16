@@ -5,10 +5,8 @@ namespace App\Notifications;
 use App\Models\ProfileMergeCandidate;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Notifications\Slack\SlackMessage;
 
 class MergeCandidatePending extends Notification implements ShouldQueue
 {
@@ -21,7 +19,7 @@ class MergeCandidatePending extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return $notifiable instanceof AnonymousNotifiable ? ['slack'] : ['mail'];
+        return ['mail'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -33,11 +31,5 @@ class MergeCandidatePending extends Notification implements ShouldQueue
             ->line('Perfil A: '.$this->candidate->profileA->nombre_completo.' ('.($this->candidate->profileA->email ?? '—').')')
             ->line('Perfil B: '.$this->candidate->profileB->nombre_completo.' ('.($this->candidate->profileB->email ?? '—').')')
             ->action('Revisar conflicto', route('companies.merge-candidates.index', $this->candidate->company));
-    }
-
-    public function toSlack(object $notifiable): SlackMessage
-    {
-        return (new SlackMessage)
-            ->text('⚠️ Conflicto de perfiles por revisar en '.$this->candidate->company->nombre.' — coincidencia por '.$this->candidate->matched_by->value);
     }
 }

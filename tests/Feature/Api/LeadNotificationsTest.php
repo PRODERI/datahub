@@ -47,19 +47,26 @@ function leadNotificationFixtures(bool $notifyNewLeads = true): array
     setPermissionsTeamId($company->id);
     $admin->assignRole('admin');
 
-    return [$company, $plainKey, $admin];
+    $comercial = User::factory()->create();
+    $company->users()->syncWithoutDetaching([$comercial->id]);
+    setPermissionsTeamId($company->id);
+    $comercial->assignRole('comercial');
+
+    return [$company, $plainKey, $admin, $comercial];
 }
 
-test('un lead nuevo notifica a los admins solo si notify_new_leads esta activo', function () {
+test('un lead nuevo notifica a los comerciales (no a los admins) solo si notify_new_leads esta activo', function () {
     Notification::fake();
 
-    [, $plainKey] = leadNotificationFixtures(notifyNewLeads: true);
+    [, $plainKey, $admin, $comercial] = leadNotificationFixtures(notifyNewLeads: true);
 
     $this->postJson('/api/v1/leads', [
         'profile' => ['numero_documento' => '111', 'nombre_completo' => 'Juan Pérez'],
     ], ['Authorization' => "Bearer {$plainKey}"])->assertStatus(201);
 
     Notification::assertSentTimes(NewLeadRegistered::class, 1);
+    Notification::assertSentTo($comercial, NewLeadRegistered::class);
+    Notification::assertNotSentTo($admin, NewLeadRegistered::class);
 });
 
 test('un lead nuevo no notifica si notify_new_leads esta desactivado', function () {

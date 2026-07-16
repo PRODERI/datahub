@@ -89,6 +89,37 @@ select:focus[data-flux-control] {
     @apply outline-hidden ring-2 ring-accent ring-offset-2 ring-offset-accent-foreground;
 }
 
+/* Sidebar: Flux usa tonos atenuados por defecto en modo oscuro. Sobre el
+   índigo de marca priorizamos contraste alto y estados de interacción claros. */
+[data-flux-sidebar] [data-flux-sidebar-item],
+[data-flux-sidebar] [data-flux-sidebar-group] > button,
+[data-flux-sidebar] [data-flux-sidebar-profile] {
+    color: rgb(255 255 255 / 0.9) !important;
+}
+
+[data-flux-sidebar] [data-flux-sidebar-brand] > div:last-child {
+    color: white !important;
+}
+
+[data-flux-sidebar] [data-flux-sidebar-item] svg,
+[data-flux-sidebar] [data-flux-sidebar-group] > button svg,
+[data-flux-sidebar] [data-flux-sidebar-profile] svg {
+    color: currentColor !important;
+}
+
+[data-flux-sidebar] [data-flux-sidebar-item]:hover,
+[data-flux-sidebar] [data-flux-sidebar-group] > button:hover,
+[data-flux-sidebar] [data-flux-sidebar-profile]:hover {
+    background-color: rgb(255 255 255 / 0.16) !important;
+    color: white !important;
+}
+
+[data-flux-sidebar] [data-flux-sidebar-item][data-current] {
+    background-color: rgb(192 138 46 / 0.3) !important;
+    border-color: rgb(255 255 255 / 0.22) !important;
+    color: white !important;
+}
+
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */

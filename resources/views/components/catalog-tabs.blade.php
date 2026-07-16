@@ -18,4 +18,7 @@
     <flux:button size="sm" :variant="request()->routeIs('companies.catalogs.profile-statuses') ? 'primary' : 'ghost'" :href="route('companies.catalogs.profile-statuses', $company)" wire:navigate>
         {{ __('Estados de perfil') }}
     </flux:button>
+    <flux:button size="sm" :variant="request()->routeIs('companies.catalogs.forms') ? 'primary' : 'ghost'" :href="route('companies.catalogs.forms', $company)" wire:navigate>
+        {{ __('Formularios') }}
+    </flux:button>
 </div>

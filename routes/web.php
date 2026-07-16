@@ -3,7 +3,9 @@
 use App\Livewire\Admin\CompanyCrud;
 use App\Livewire\Admin\RoleCrud;
 use App\Livewire\Admin\UserCrud;
+use App\Livewire\Catalogs\ApiClientCrud;
 use App\Livewire\Catalogs\BusinessLineCrud;
+use App\Livewire\Catalogs\FormCrud;
 use App\Livewire\Catalogs\LeadSourceCrud;
 use App\Livewire\Catalogs\ProductCrud;
 use App\Livewire\Catalogs\ProfileStatusCrud;
@@ -37,6 +39,8 @@ Route::middleware(['auth', 'company.access'])
         Route::livewire('catalogs/business-lines', BusinessLineCrud::class)->name('catalogs.business-lines');
         Route::livewire('catalogs/products', ProductCrud::class)->name('catalogs.products');
         Route::livewire('catalogs/profile-statuses', ProfileStatusCrud::class)->name('catalogs.profile-statuses');
+        Route::livewire('catalogs/forms', FormCrud::class)->name('catalogs.forms');
+        Route::livewire('forms/{form}/api-clients', ApiClientCrud::class)->name('forms.api-clients');
         Route::livewire('settings', CompanySettings::class)->name('settings');
         Route::livewire('users', UserCrud::class)->name('users.index');
         Route::livewire('roles', RoleCrud::class)->name('roles.index');

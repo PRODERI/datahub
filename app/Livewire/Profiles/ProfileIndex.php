@@ -210,11 +210,6 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
                         // misma razón que en la ingesta por API.
                         if ($result->status === ProfileMatchStatus::Conflict) {
                             NotificationFacade::send($this->company->admins(), new MergeCandidatePending($result->mergeCandidate));
-
-                            if ($this->company->slack_webhook_url) {
-                                NotificationFacade::route('slack', $this->company->slack_webhook_url)
-                                    ->notify(new MergeCandidatePending($result->mergeCandidate));
-                            }
                         }
                     }),
             ])

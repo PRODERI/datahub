@@ -32,13 +32,11 @@ test('un admin puede ver y guardar la configuracion de notificaciones', function
         ->test(CompanySettings::class, ['company' => $company])
         ->assertOk()
         ->set('data.notify_new_leads', false)
-        ->set('data.slack_webhook_url', 'https://hooks.slack.com/services/test')
         ->call('save')
         ->assertOk();
 
     $company->refresh();
     expect($company->notify_new_leads)->toBeFalse();
-    expect($company->slack_webhook_url)->toBe('https://hooks.slack.com/services/test');
 });
 
 test('un comercial no puede ver la configuracion de la empresa', function () {

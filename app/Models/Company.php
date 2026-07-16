@@ -20,7 +20,6 @@ class Company extends Model
         'epayco_p_cust_id_cliente',
         'epayco_p_key',
         'notify_new_leads',
-        'slack_webhook_url',
     ];
 
     protected $hidden = [
@@ -50,6 +49,17 @@ class Company extends Model
         setPermissionsTeamId($this->id);
 
         return $this->users->filter(fn (User $user) => $user->roleInCompany($this) === 'admin');
+    }
+
+    /**
+     * Usuarios con rol comercial en esta empresa — quienes trabajan los
+     * leads y por eso son los destinatarios de "lead nuevo registrado".
+     */
+    public function comerciales(): Collection
+    {
+        setPermissionsTeamId($this->id);
+
+        return $this->users->filter(fn (User $user) => $user->roleInCompany($this) === 'comercial');
     }
 
     public function profiles(): HasMany

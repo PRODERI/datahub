@@ -79,28 +79,19 @@ class LeadIngestionController extends Controller
 
     /**
      * Un lead nuevo notifica solo si la empresa lo tiene habilitado
-     * (notify_new_leads) — es informativo. Un conflicto de dedup siempre
-     * notifica sin importar ese flag, porque requiere que alguien lo
-     * resuelva manualmente.
+     * (notify_new_leads) — es informativo, y le llega a los comerciales
+     * (son quienes trabajan el lead). Un conflicto de dedup siempre
+     * notifica a los admins sin importar ese flag, porque requiere que
+     * alguien con permiso de resolver conflictos lo revise manualmente.
      */
     protected function dispatchNotifications(Company $company, ProfileMatchResult $result): void
     {
         if ($result->status === ProfileMatchStatus::Created && $company->notify_new_leads) {
-            Notification::send($company->admins(), new NewLeadRegistered($result->profile));
-
-            if ($company->slack_webhook_url) {
-                Notification::route('slack', $company->slack_webhook_url)
-                    ->notify(new NewLeadRegistered($result->profile));
-            }
+            Notification::send($company->comerciales(), new NewLeadRegistered($result->profile));
         }
 
         if ($result->status === ProfileMatchStatus::Conflict) {
             Notification::send($company->admins(), new MergeCandidatePending($result->mergeCandidate));
-
-            if ($company->slack_webhook_url) {
-                Notification::route('slack', $company->slack_webhook_url)
-                    ->notify(new MergeCandidatePending($result->mergeCandidate));
-            }
         }
     }
 }
