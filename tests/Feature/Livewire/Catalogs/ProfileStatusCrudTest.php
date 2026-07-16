@@ -5,15 +5,15 @@ use App\Models\Company;
 use App\Models\Profile;
 use App\Models\ProfileStatus;
 use App\Models\ProfileStatusHistory;
-use App\Models\Role;
 use App\Models\User;
+use Database\Seeders\RoleSeeder;
 use Livewire\Livewire;
 
 function profileStatusCrudFixtures(): array
 {
     $company = Company::create(['nombre' => 'ACME', 'slug' => 'acme']);
 
-    Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+    RoleSeeder::seedForCompany($company);
 
     $admin = User::factory()->create();
     $company->users()->syncWithoutDetaching([$admin->id]);

@@ -2,7 +2,7 @@
 
 namespace App\Policies;
 
-use App\Enums\CompanyUserRole;
+use App\Enums\CompanyPermission;
 use App\Models\Company;
 use App\Models\Profile;
 use App\Models\User;
@@ -40,7 +40,7 @@ class ProfilePolicy
      */
     public function delete(User $user, Profile $profile): bool
     {
-        return $user->roleInCompany($profile->company) === CompanyUserRole::Admin;
+        return $user->hasPermissionInCompany($profile->company, CompanyPermission::DeleteProfiles);
     }
 
     public function changeStatus(User $user, Profile $profile): bool

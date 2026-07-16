@@ -2,7 +2,7 @@
 
 namespace App\Policies;
 
-use App\Enums\CompanyUserRole;
+use App\Enums\CompanyPermission;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -28,16 +28,16 @@ class CatalogPolicy
 
     public function create(User $user, Company $company): bool
     {
-        return $user->roleInCompany($company) === CompanyUserRole::Admin;
+        return $user->hasPermissionInCompany($company, CompanyPermission::ManageCatalogs);
     }
 
     public function update(User $user, Model $catalogItem): bool
     {
-        return $user->roleInCompany($catalogItem->company) === CompanyUserRole::Admin;
+        return $user->hasPermissionInCompany($catalogItem->company, CompanyPermission::ManageCatalogs);
     }
 
     public function delete(User $user, Model $catalogItem): bool
     {
-        return $user->roleInCompany($catalogItem->company) === CompanyUserRole::Admin;
+        return $user->hasPermissionInCompany($catalogItem->company, CompanyPermission::ManageCatalogs);
     }
 }

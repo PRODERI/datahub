@@ -6,8 +6,8 @@ use App\Models\DocumentType;
 use App\Models\Profile;
 use App\Models\ProfileMergeCandidate;
 use App\Models\ProfileStatus;
-use App\Models\Role;
 use App\Models\User;
+use Database\Seeders\RoleSeeder;
 use Livewire\Livewire;
 
 function profileIndexFixtures(): array
@@ -21,7 +21,7 @@ function profileIndexFixtures(): array
         'is_default' => true,
     ]);
 
-    Role::firstOrCreate(['name' => 'comercial', 'guard_name' => 'web']);
+    RoleSeeder::seedForCompany($company);
 
     $user = User::factory()->create();
     $company->users()->syncWithoutDetaching([$user->id]);

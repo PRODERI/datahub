@@ -2,7 +2,7 @@
 
 namespace App\Livewire;
 
-use App\Enums\CompanyUserRole;
+use App\Enums\CompanyPermission;
 use App\Models\Company;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -34,7 +34,7 @@ class CompanySettings extends Component implements HasSchemas
 
     protected function authorizeAdmin(Company $company): bool
     {
-        return auth()->user()->roleInCompany($company) === CompanyUserRole::Admin;
+        return auth()->user()->hasPermissionInCompany($company, CompanyPermission::ManageSettings);
     }
 
     public function form(Schema $schema): Schema

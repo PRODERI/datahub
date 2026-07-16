@@ -2,16 +2,15 @@
 
 use App\Livewire\CompanySettings;
 use App\Models\Company;
-use App\Models\Role;
 use App\Models\User;
+use Database\Seeders\RoleSeeder;
 use Livewire\Livewire;
 
 function companySettingsFixtures(): array
 {
     $company = Company::create(['nombre' => 'ACME', 'slug' => 'acme']);
 
-    Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
-    Role::firstOrCreate(['name' => 'comercial', 'guard_name' => 'web']);
+    RoleSeeder::seedForCompany($company);
 
     $admin = User::factory()->create();
     $company->users()->syncWithoutDetaching([$admin->id]);

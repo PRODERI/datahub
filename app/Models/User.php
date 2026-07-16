@@ -7,7 +7,7 @@ namespace App\Models;
 // `companies()` y el use de BelongsToMany/CompanyUser — no reemplaces
 // el archivo completo si difiere del scaffold por defecto.
 
-use App\Enums\CompanyUserRole;
+use App\Enums\CompanyPermission;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -22,6 +22,14 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements PasskeyUser
 {
     use HasFactory, HasRoles, HasUuids, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    /**
+     * Caché de roleInCompany() por company_id — por instancia, no static:
+     * un `static` local aquí se comparte entre TODOS los usuarios de la
+     * request (bug real que hubo antes), no solo entre llamadas del mismo
+     * usuario.
+     */
+    protected array $roleInCompanyCache = [];
 
     protected $fillable = [
         'name',
@@ -113,26 +121,41 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
-     * Rol del usuario dentro de la empresa dada, o null si no pertenece.
-     * El rol vive en Spatie (teams escopeados por company_id), no en el
-     * pivot company_user — company_user solo responde "pertenece o no".
-     * Cachea en memoria durante el request para no repetir la query en
-     * cada chequeo de Policy dentro del mismo ciclo de vida.
+     * Nombre del (único) rol del usuario dentro de la empresa dada, o null
+     * si no pertenece. Puede ser 'admin'/'comercial' (roles base, globales)
+     * o el nombre de un rol personalizado creado por un admin de la
+     * empresa vía RoleCrud. Es solo para lectura/display — la autorización
+     * real pasa por hasPermissionInCompany(), no por comparar este string.
      */
-    public function roleInCompany(Company $company): ?CompanyUserRole
+    public function roleInCompany(Company $company): ?string
     {
         if ($this->isSuperAdmin()) {
-            return CompanyUserRole::Admin;
+            return 'admin';
         }
 
-        static $cache = [];
-
-        if (! array_key_exists($company->id, $cache)) {
+        if (! array_key_exists($company->id, $this->roleInCompanyCache)) {
             setPermissionsTeamId($company->id);
-            $roleName = $this->roles()->first()?->name;
-            $cache[$company->id] = $roleName ? CompanyUserRole::from($roleName) : null;
+            $this->roleInCompanyCache[$company->id] = $this->roles()->first()?->name;
         }
 
-        return $cache[$company->id];
+        return $this->roleInCompanyCache[$company->id];
+    }
+
+    /**
+     * ¿Tiene este usuario el permiso dado dentro de esta empresa? admin y
+     * comercial son roles independientes por empresa (no globales, ver
+     * RoleSeeder) — se evalúan contra los permisos reales que tengan
+     * asignados vía Spatie, escopeados por company_id, igual que cualquier
+     * rol personalizado. Solo el superadmin de plataforma bypasea esto.
+     */
+    public function hasPermissionInCompany(Company $company, CompanyPermission $permission): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        setPermissionsTeamId($company->id);
+
+        return $this->can($permission->value);
     }
 }

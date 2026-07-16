@@ -7,11 +7,11 @@ use App\Models\Company;
 use App\Models\Profile;
 use App\Models\ProfileMergeCandidate;
 use App\Models\ProfileStatus;
-use App\Models\Role;
 use App\Models\User;
+use Database\Seeders\RoleSeeder;
 use Livewire\Livewire;
 
-function mergeCandidateFixtures(): array
+function mergeCandidateFixtures(string $role = 'comercial'): array
 {
     $company = Company::create(['nombre' => 'ACME', 'slug' => 'acme']);
 
@@ -22,12 +22,12 @@ function mergeCandidateFixtures(): array
         'is_default' => true,
     ]);
 
-    Role::firstOrCreate(['name' => 'comercial', 'guard_name' => 'web']);
+    RoleSeeder::seedForCompany($company);
 
     $user = User::factory()->create();
     $company->users()->syncWithoutDetaching([$user->id]);
     setPermissionsTeamId($company->id);
-    $user->assignRole('comercial');
+    $user->assignRole($role);
 
     $profileA = Profile::create([
         'company_id' => $company->id,
@@ -73,8 +73,17 @@ test('un usuario que no pertenece a la empresa recibe 403', function () {
         ->assertForbidden();
 });
 
+test('un comercial sin el permiso conflictos.resolver no puede fusionar ni descartar', function () {
+    [$company, $user, $candidate] = mergeCandidateFixtures('comercial');
+
+    Livewire::actingAs($user)
+        ->test(MergeCandidateIndex::class, ['company' => $company])
+        ->callTableAction('fusionar', $candidate, data: ['kept_profile_id' => $candidate->profile_id_a])
+        ->assertForbidden();
+});
+
 test('fusionar mueve los datos, marca el candidato merged y ya no aparece en pendientes', function () {
-    [$company, $user, $candidate, $profileA, $profileB] = mergeCandidateFixtures();
+    [$company, $user, $candidate, $profileA, $profileB] = mergeCandidateFixtures('admin');
 
     Livewire::actingAs($user)
         ->test(MergeCandidateIndex::class, ['company' => $company])
@@ -88,7 +97,7 @@ test('fusionar mueve los datos, marca el candidato merged y ya no aparece en pen
 });
 
 test('descartar marca el candidato rejected sin tocar los perfiles', function () {
-    [$company, $user, $candidate, $profileA, $profileB] = mergeCandidateFixtures();
+    [$company, $user, $candidate, $profileA, $profileB] = mergeCandidateFixtures('admin');
 
     Livewire::actingAs($user)
         ->test(MergeCandidateIndex::class, ['company' => $company])

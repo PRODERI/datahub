@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Admin\CompanyCrud;
+use App\Livewire\Admin\RoleCrud;
 use App\Livewire\Admin\UserCrud;
 use App\Livewire\Catalogs\BusinessLineCrud;
 use App\Livewire\Catalogs\LeadSourceCrud;
@@ -38,6 +39,7 @@ Route::middleware(['auth', 'company.access'])
         Route::livewire('catalogs/profile-statuses', ProfileStatusCrud::class)->name('catalogs.profile-statuses');
         Route::livewire('settings', CompanySettings::class)->name('settings');
         Route::livewire('users', UserCrud::class)->name('users.index');
+        Route::livewire('roles', RoleCrud::class)->name('roles.index');
     });
 
 require __DIR__.'/settings.php';

@@ -7,8 +7,8 @@ use App\Models\Product;
 use App\Models\Profile;
 use App\Models\ProfileProduct;
 use App\Models\ProfileStatus;
-use App\Models\Role;
 use App\Models\User;
+use Database\Seeders\RoleSeeder;
 use Livewire\Livewire;
 
 function productCrudFixtures(): array
@@ -21,7 +21,7 @@ function productCrudFixtures(): array
         'slug' => 'membresias',
     ]);
 
-    Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+    RoleSeeder::seedForCompany($company);
 
     $admin = User::factory()->create();
     $company->users()->syncWithoutDetaching([$admin->id]);

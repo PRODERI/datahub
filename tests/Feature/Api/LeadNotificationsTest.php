@@ -6,10 +6,10 @@ use App\Models\DocumentType;
 use App\Models\Form;
 use App\Models\LeadSource;
 use App\Models\ProfileStatus;
-use App\Models\Role;
 use App\Models\User;
 use App\Notifications\MergeCandidatePending;
 use App\Notifications\NewLeadRegistered;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Notification;
 
 function leadNotificationFixtures(bool $notifyNewLeads = true): array
@@ -40,7 +40,7 @@ function leadNotificationFixtures(bool $notifyNewLeads = true): array
         'api_key_hash' => $hash,
     ]);
 
-    Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+    RoleSeeder::seedForCompany($company);
 
     $admin = User::factory()->create();
     $company->users()->syncWithoutDetaching([$admin->id]);

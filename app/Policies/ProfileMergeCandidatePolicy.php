@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\CompanyPermission;
 use App\Models\Company;
 use App\Models\ProfileMergeCandidate;
 use App\Models\User;
@@ -15,6 +16,6 @@ class ProfileMergeCandidatePolicy
 
     public function resolve(User $user, ProfileMergeCandidate $candidate): bool
     {
-        return $user->belongsToCompany($candidate->company);
+        return $user->hasPermissionInCompany($candidate->company, CompanyPermission::ResolveMergeCandidates);
     }
 }

@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\CompanyUserRole;
 use App\Livewire\Admin\CompanyCrud;
 use App\Models\BusinessLine;
 use App\Models\Company;
@@ -48,7 +47,7 @@ test('un superadmin puede entrar a una empresa a la que no pertenece explicitame
     $company = Company::create(['nombre' => 'Ajena', 'slug' => 'ajena']);
 
     expect($superadmin->belongsToCompany($company))->toBeTrue();
-    expect($superadmin->roleInCompany($company))->toBe(CompanyUserRole::Admin);
+    expect($superadmin->roleInCompany($company))->toBe('admin');
 
     $this->actingAs($superadmin)
         ->get(route('companies.users.index', $company))

@@ -2,8 +2,9 @@
 
 namespace App\Livewire\Admin;
 
-use App\Enums\CompanyUserRole;
+use App\Enums\CompanyPermission;
 use App\Models\Company;
+use App\Models\Role;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
@@ -35,9 +36,18 @@ class UserCrud extends Component implements HasActions, HasSchemas, HasTable
 
     public function mount(Company $company): void
     {
-        abort_unless(auth()->user()->roleInCompany($company) === CompanyUserRole::Admin, 403);
+        abort_unless(auth()->user()->hasPermissionInCompany($company, CompanyPermission::ManageUsers), 403);
 
         $this->company = $company;
+    }
+
+    protected function roleOptions(): array
+    {
+        return Role::query()
+            ->where('guard_name', 'web')
+            ->where('company_id', $this->company->id)
+            ->pluck('name', 'name')
+            ->all();
     }
 
     public function table(Table $table): Table
@@ -53,22 +63,19 @@ class UserCrud extends Component implements HasActions, HasSchemas, HasTable
                 TextColumn::make('role')
                     ->label('Rol')
                     ->badge()
-                    ->getStateUsing(fn (User $record) => $record->roleInCompany($this->company)?->value ?? '—'),
+                    ->getStateUsing(fn (User $record) => $record->roleInCompany($this->company) ?? '—'),
             ])
             ->recordActions([
                 Action::make('cambiarRol')
                     ->label('Cambiar rol')
                     ->icon(Heroicon::PencilSquare)
                     ->fillForm(fn (User $record): array => [
-                        'role' => $record->roleInCompany($this->company)?->value,
+                        'role' => $record->roleInCompany($this->company),
                     ])
                     ->schema([
                         Select::make('role')
                             ->label('Rol')
-                            ->options([
-                                CompanyUserRole::Admin->value => 'Admin',
-                                CompanyUserRole::Comercial->value => 'Comercial',
-                            ])
+                            ->options(fn () => $this->roleOptions())
                             ->required(),
                     ])
                     ->action(function (User $record, array $data): void {
@@ -100,11 +107,8 @@ class UserCrud extends Component implements HasActions, HasSchemas, HasTable
                         TextInput::make('password')->label('Contraseña')->password()->revealable()->required(),
                         Select::make('role')
                             ->label('Rol')
-                            ->options([
-                                CompanyUserRole::Admin->value => 'Admin',
-                                CompanyUserRole::Comercial->value => 'Comercial',
-                            ])
-                            ->default(CompanyUserRole::Comercial->value)
+                            ->options(fn () => $this->roleOptions())
+                            ->default('comercial')
                             ->required(),
                     ])
                     ->action(function (array $data): void {

@@ -39,22 +39,35 @@
             <flux:spacer />
 
             @auth
-                @php($isCompanyAdmin = $currentCompany && auth()->user()->roleInCompany($currentCompany) === \App\Enums\CompanyUserRole::Admin)
+                @php($canManageCatalogs = $currentCompany && auth()->user()->hasPermissionInCompany($currentCompany, \App\Enums\CompanyPermission::ManageCatalogs))
+                @php($canManageSettings = $currentCompany && auth()->user()->hasPermissionInCompany($currentCompany, \App\Enums\CompanyPermission::ManageSettings))
+                @php($canManageUsers = $currentCompany && auth()->user()->hasPermissionInCompany($currentCompany, \App\Enums\CompanyPermission::ManageUsers))
+                @php($canManageRoles = $currentCompany && auth()->user()->hasPermissionInCompany($currentCompany, \App\Enums\CompanyPermission::ManageRoles))
 
-                @if ($isCompanyAdmin || auth()->user()->isSuperAdmin())
+                @if ($canManageCatalogs || $canManageSettings || $canManageUsers || $canManageRoles || auth()->user()->isSuperAdmin())
                     <flux:sidebar.nav>
                         <flux:sidebar.group :heading="__('Administración')" class="grid">
-                            @if ($isCompanyAdmin)
+                            @if ($canManageCatalogs)
                                 <flux:sidebar.item icon="rectangle-stack" :href="route('companies.catalogs.lead-sources', $currentCompany)" :current="request()->routeIs('companies.catalogs.*')" wire:navigate>
                                     {{ __('Catálogos') }}
                                 </flux:sidebar.item>
+                            @endif
 
+                            @if ($canManageSettings)
                                 <flux:sidebar.item icon="cog-6-tooth" :href="route('companies.settings', $currentCompany)" :current="request()->routeIs('companies.settings')" wire:navigate>
                                     {{ __('Configuración') }}
                                 </flux:sidebar.item>
+                            @endif
 
+                            @if ($canManageUsers)
                                 <flux:sidebar.item icon="user-group" :href="route('companies.users.index', $currentCompany)" :current="request()->routeIs('companies.users.*')" wire:navigate>
                                     {{ __('Usuarios') }}
+                                </flux:sidebar.item>
+                            @endif
+
+                            @if ($canManageRoles)
+                                <flux:sidebar.item icon="shield-check" :href="route('companies.roles.index', $currentCompany)" :current="request()->routeIs('companies.roles.*')" wire:navigate>
+                                    {{ __('Roles') }}
                                 </flux:sidebar.item>
                             @endif
 

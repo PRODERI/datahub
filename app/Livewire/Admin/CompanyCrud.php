@@ -6,6 +6,7 @@ use App\Models\Company;
 use Database\Seeders\BusinessLineSeeder;
 use Database\Seeders\LeadSourceSeeder;
 use Database\Seeders\ProfileStatusSeeder;
+use Database\Seeders\RoleSeeder;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -84,6 +85,7 @@ class CompanyCrud extends Component implements HasActions, HasSchemas, HasTable
                         ProfileStatusSeeder::seedForCompany($company);
                         LeadSourceSeeder::seedForCompany($company);
                         BusinessLineSeeder::seedForCompany($company);
+                        RoleSeeder::seedForCompany($company);
 
                         Notification::make()
                             ->title('Empresa creada')

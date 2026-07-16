@@ -1,12 +1,11 @@
 <?php
 
-use App\Enums\TriggerType;
 use App\Livewire\Profiles\ProfileShow;
 use App\Models\Company;
 use App\Models\Profile;
 use App\Models\ProfileStatus;
-use App\Models\Role;
 use App\Models\User;
+use Database\Seeders\RoleSeeder;
 use Livewire\Livewire;
 
 function profileShowFixtures(): array
@@ -26,7 +25,7 @@ function profileShowFixtures(): array
         'slug' => 'afiliado',
     ]);
 
-    Role::firstOrCreate(['name' => 'comercial', 'guard_name' => 'web']);
+    RoleSeeder::seedForCompany($company);
 
     $user = User::factory()->create();
     $company->users()->syncWithoutDetaching([$user->id]);

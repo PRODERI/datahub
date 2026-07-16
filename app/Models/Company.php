@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\CompanyUserRole;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -50,7 +49,7 @@ class Company extends Model
     {
         setPermissionsTeamId($this->id);
 
-        return $this->users->filter(fn (User $user) => $user->roleInCompany($this) === CompanyUserRole::Admin);
+        return $this->users->filter(fn (User $user) => $user->roleInCompany($this) === 'admin');
     }
 
     public function profiles(): HasMany
