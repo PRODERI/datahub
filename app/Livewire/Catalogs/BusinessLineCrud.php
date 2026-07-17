@@ -4,9 +4,11 @@ namespace App\Livewire\Catalogs;
 
 use App\Models\BusinessLine;
 use App\Models\Company;
+use App\Models\ProfileStatus;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;

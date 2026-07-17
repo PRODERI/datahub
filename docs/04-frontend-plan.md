@@ -1,5 +1,12 @@
 # Plan — Módulos de Front y Gestión (Fase 2)
 
+> **Estado: completo y probado.** Igual que `docs/03-roadmap.md`, este
+> documento queda como referencia histórica — no como pendientes. Un
+> matiz respecto a lo que dice más abajo: **el canal Slack de
+> notificaciones se descartó** (ver nota en la sección de "Decisiones
+> cerradas" de abajo, actualizada). Todo lo demás se construyó tal como se
+> especificó aquí.
+
 Este documento asume que ya está completo lo de `docs/03-roadmap.md`
 secciones 0-2 (wiring, API de ingesta, webhook de pagos). Si alguna de esas
 no está terminada, complétala antes de seguir aquí — los módulos de este
@@ -9,10 +16,13 @@ documento dependen de que la ingesta ya esté funcionando end-to-end.
 - Fusión de perfiles en conflicto: se mueven los datos del perfil
   descartado al que se conserva, con bitácora de reversión. Soft-delete del
   descartado. Ya implementado en `ProfileMergeService` (ver sección 0).
-- Exportación a Excel/CSV para marketing: **fuera de este bloque**, se
-  planea después.
+- Exportación a Excel/CSV para marketing: se construyó después, como CSV
+  nativo (no Excel real) — ver `docs/03-roadmap.md` sección 4.1.
 - Notificaciones (nuevo lead + conflicto pendiente): sí entran en este
-  bloque, mail + Slack opcional por empresa.
+  bloque, **solo mail** — Slack se decidió descartar (la columna
+  `companies.slack_webhook_url` llegó a agregarse en una migración y se
+  eliminó explícitamente después). Si se retoma Slack en el futuro, es
+  trabajo nuevo, no una reapertura de esta sección.
 
 ## 0. Piezas de backend a construir (especificación, no código)
 

@@ -157,6 +157,20 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
 
                         Notification::make()->title('Perfil actualizado')->success()->send();
                     }),
+                Action::make('eliminar')
+                    ->label('Eliminar')
+                    ->color('danger')
+                    ->icon(Heroicon::Trash)
+                    ->visible(fn (Profile $record) => auth()->user()->can('delete', $record))
+                    ->requiresConfirmation()
+                    ->modalDescription('El perfil se archiva (soft delete) — su historial no se pierde y puede restaurarse por soporte si hace falta.')
+                    ->action(function (Profile $record): void {
+                        $this->authorize('delete', $record);
+
+                        $record->delete();
+
+                        Notification::make()->title('Perfil eliminado')->success()->send();
+                    }),
             ])
             ->toolbarActions([
                 Action::make('crear')
