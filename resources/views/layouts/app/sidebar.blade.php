@@ -31,6 +31,10 @@
                             <flux:sidebar.item icon="exclamation-triangle" :href="route('companies.merge-candidates.index', $currentCompany)" :current="request()->routeIs('companies.merge-candidates.*')" wire:navigate>
                                 {{ __('Conflictos') }}
                             </flux:sidebar.item>
+
+                            <flux:sidebar.item icon="arrow-down-tray" :href="route('companies.profile-exports.index', $currentCompany)" :current="request()->routeIs('companies.profile-exports.*')" wire:navigate>
+                                {{ __('Exportaciones') }}
+                            </flux:sidebar.item>
                         </flux:sidebar.group>
                     @endif
                 @endauth

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Profile extends Model
@@ -54,6 +55,15 @@ class Profile extends Model
         return $this->hasMany(FormSubmission::class);
     }
 
+    /**
+     * Para eager-load sin N+1 (ej. en el export a CSV) donde antes se hacía
+     * formSubmissions()->latest()->first() fila por fila.
+     */
+    public function latestFormSubmission(): HasOne
+    {
+        return $this->hasOne(FormSubmission::class)->latestOfMany('submitted_at');
+    }
+
     public function statusHistory(): HasMany
     {
         return $this->hasMany(ProfileStatusHistory::class)->latest();
@@ -62,6 +72,11 @@ class Profile extends Model
     public function profileProducts(): HasMany
     {
         return $this->hasMany(ProfileProduct::class);
+    }
+
+    public function latestProfileProduct(): HasOne
+    {
+        return $this->hasOne(ProfileProduct::class)->latestOfMany('fecha_adquisicion');
     }
 
     /**
@@ -115,6 +130,34 @@ class Profile extends Model
                 ->orWhere('email', 'like', "%{$term}%")
                 ->orWhere('numero_documento', 'like', "%{$term}%");
         });
+    }
+
+    /**
+     * Comparten lógica con los filtros de ProfileIndex y con
+     * ProcessProfileExportJob — una sola fuente de verdad para que el
+     * export siempre coincida con lo que el usuario ve filtrado en pantalla.
+     */
+    public function scopeWithLeadSource($query, ?string $leadSourceId)
+    {
+        return $query->when(
+            $leadSourceId,
+            fn ($q, $id) => $q->whereHas('formSubmissions.form', fn ($q2) => $q2->where('lead_source_id', $id))
+        );
+    }
+
+    public function scopeWithBusinessLine($query, ?string $businessLineId)
+    {
+        return $query->when(
+            $businessLineId,
+            fn ($q, $id) => $q->whereHas('profileProducts.product', fn ($q2) => $q2->where('business_line_id', $id))
+        );
+    }
+
+    public function scopeCreatedBetween($query, ?string $desde, ?string $hasta)
+    {
+        return $query
+            ->when($desde, fn ($q, $date) => $q->whereDate('created_at', '>=', $date))
+            ->when($hasta, fn ($q, $date) => $q->whereDate('created_at', '<=', $date));
     }
 
     public function getNombreCompletoAttribute(): string

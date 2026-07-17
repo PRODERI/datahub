@@ -2,12 +2,15 @@
 
 namespace App\Livewire\Profiles;
 
+use App\Enums\ExportStatus;
 use App\Enums\ProfileMatchStatus;
+use App\Jobs\ProcessProfileExportJob;
 use App\Models\BusinessLine;
 use App\Models\Company;
 use App\Models\DocumentType;
 use App\Models\LeadSource;
 use App\Models\Profile;
+use App\Models\ProfileExport;
 use App\Models\ProfileStatus;
 use App\Notifications\MergeCandidatePending;
 use App\Services\ProfileMatchingService;
@@ -82,28 +85,20 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
                             ->label('Origen')
                             ->options(fn () => LeadSource::where('company_id', $this->company->id)->pluck('nombre', 'id')),
                     ])
-                    ->query(fn (Builder $query, array $data) => $query->when(
-                        $data['lead_source_id'] ?? null,
-                        fn (Builder $q, $id) => $q->whereHas('formSubmissions.form', fn (Builder $q2) => $q2->where('lead_source_id', $id)),
-                    )),
+                    ->query(fn (Builder $query, array $data) => $query->withLeadSource($data['lead_source_id'] ?? null)),
                 Filter::make('business_line_id')
                     ->schema([
                         Select::make('business_line_id')
                             ->label('Línea de negocio')
                             ->options(fn () => BusinessLine::where('company_id', $this->company->id)->pluck('nombre', 'id')),
                     ])
-                    ->query(fn (Builder $query, array $data) => $query->when(
-                        $data['business_line_id'] ?? null,
-                        fn (Builder $q, $id) => $q->whereHas('profileProducts.product', fn (Builder $q2) => $q2->where('business_line_id', $id)),
-                    )),
+                    ->query(fn (Builder $query, array $data) => $query->withBusinessLine($data['business_line_id'] ?? null)),
                 Filter::make('fecha')
                     ->schema([
                         DatePicker::make('desde'),
                         DatePicker::make('hasta'),
                     ])
-                    ->query(fn (Builder $query, array $data) => $query
-                        ->when($data['desde'] ?? null, fn (Builder $q, $date) => $q->whereDate('created_at', '>=', $date))
-                        ->when($data['hasta'] ?? null, fn (Builder $q, $date) => $q->whereDate('created_at', '<=', $date))),
+                    ->query(fn (Builder $query, array $data) => $query->createdBetween($data['desde'] ?? null, $data['hasta'] ?? null)),
             ])
             ->recordActions([
                 Action::make('editar')
@@ -214,6 +209,31 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
                         if ($result->status === ProfileMatchStatus::Conflict) {
                             NotificationFacade::send($this->company->admins(), new MergeCandidatePending($result->mergeCandidate));
                         }
+                    }),
+                Action::make('exportar')
+                    ->label('Exportar')
+                    ->color('gray')
+                    ->icon(Heroicon::ArrowDownTray)
+                    ->action(function (): void {
+                        $this->authorize('viewAny', [Profile::class, $this->company]);
+
+                        $export = ProfileExport::create([
+                            'company_id' => $this->company->id,
+                            'requested_by_user_id' => auth()->id(),
+                            'status' => ExportStatus::Pending,
+                            'filters' => [
+                                'search' => $this->tableSearch,
+                                'filters' => $this->tableFilters,
+                            ],
+                        ]);
+
+                        ProcessProfileExportJob::dispatch($export);
+
+                        Notification::make()
+                            ->title('Exportación en curso')
+                            ->body('Puedes seguir el avance y descargar el archivo en Exportaciones.')
+                            ->success()
+                            ->send();
                     }),
             ])
             ->defaultSort('created_at', 'desc');
