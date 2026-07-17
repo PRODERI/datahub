@@ -151,6 +151,13 @@
             </flux:toast.group>
         @endpersist
 
+        {{-- Sin esto, Notification::make()->send() de Filament (usado en
+             toda la app: perfiles, catálogos, configuración, etc.) se
+             despacha pero nunca se renderiza — el componente vive una sola
+             vez aquí, no por pantalla. Registrado como Livewire::component
+             ('notifications', ...) en NotificationsServiceProvider. --}}
+        @livewire('notifications')
+
         @fluxScripts
         @filamentScripts
     </body>

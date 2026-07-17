@@ -18,7 +18,8 @@ class AuthenticatePurchaseWebhook
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $company = Company::find($request->route('company_id'));
+        $companyId = $request->route('company_id');
+        $company = is_string($companyId) ? Company::find($companyId) : null;
 
         $signatureHeader = $request->header('X-Signature');
 

@@ -8,13 +8,13 @@ use Livewire\Component;
 
 class CompanySwitcher extends Component
 {
-    public function switchTo(Company $company)
+    public function switchTo(Company $company): void
     {
         abort_unless(auth()->user()->belongsToCompany($company), 403);
 
         session(['current_company_id' => $company->id]);
 
-        return $this->redirect(route('companies.profiles.index', $company), navigate: true);
+        $this->redirect(route('companies.profiles.index', $company), navigate: true);
     }
 
     public function render(): View

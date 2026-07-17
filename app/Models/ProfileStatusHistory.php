@@ -27,21 +27,33 @@ class ProfileStatusHistory extends Model
         'trigger_type' => TriggerType::class,
     ];
 
+    /**
+     * @return BelongsTo<Profile, $this>
+     */
     public function profile(): BelongsTo
     {
         return $this->belongsTo(Profile::class);
     }
 
+    /**
+     * @return BelongsTo<ProfileStatus, $this>
+     */
     public function fromStatus(): BelongsTo
     {
         return $this->belongsTo(ProfileStatus::class, 'from_status_id');
     }
 
+    /**
+     * @return BelongsTo<ProfileStatus, $this>
+     */
     public function toStatus(): BelongsTo
     {
         return $this->belongsTo(ProfileStatus::class, 'to_status_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function changedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'changed_by_user_id');

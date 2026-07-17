@@ -124,6 +124,9 @@ class RoleCrud extends Component implements HasActions, HasSchemas, HasTable
             ]);
     }
 
+    /**
+     * @return array<string, string>
+     */
     protected static function permissionOptions(): array
     {
         return collect(CompanyPermission::cases())

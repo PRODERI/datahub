@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,11 +34,17 @@ class ApiClient extends Model
 
     // ── Relaciones ──────────────────────────────────────────────
 
+    /**
+     * @return BelongsTo<Company, $this>
+     */
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
     }
 
+    /**
+     * @return BelongsTo<Form, $this>
+     */
     public function form(): BelongsTo
     {
         return $this->belongsTo(Form::class);
@@ -49,6 +56,8 @@ class ApiClient extends Model
      * Genera un key en texto plano y devuelve también su hash para guardar.
      * El texto plano SOLO se muestra una vez al crear el api_client, nunca
      * se persiste. Uso: [$plainKey, $hash] = ApiClient::generateKey();
+     *
+     * @return array{0: string, 1: string}
      */
     public static function generateKey(): array
     {
@@ -64,7 +73,11 @@ class ApiClient extends Model
             ->first();
     }
 
-    public function scopeActive($query)
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
     }

@@ -85,20 +85,20 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
                             ->label('Origen')
                             ->options(fn () => LeadSource::where('company_id', $this->company->id)->pluck('nombre', 'id')),
                     ])
-                    ->query(fn (Builder $query, array $data) => $query->withLeadSource($data['lead_source_id'] ?? null)),
+                    ->query(fn ($query, array $data) => $query->withLeadSource($data['lead_source_id'] ?? null)),
                 Filter::make('business_line_id')
                     ->schema([
                         Select::make('business_line_id')
                             ->label('Línea de negocio')
                             ->options(fn () => BusinessLine::where('company_id', $this->company->id)->pluck('nombre', 'id')),
                     ])
-                    ->query(fn (Builder $query, array $data) => $query->withBusinessLine($data['business_line_id'] ?? null)),
+                    ->query(fn ($query, array $data) => $query->withBusinessLine($data['business_line_id'] ?? null)),
                 Filter::make('fecha')
                     ->schema([
                         DatePicker::make('desde'),
                         DatePicker::make('hasta'),
                     ])
-                    ->query(fn (Builder $query, array $data) => $query->createdBetween($data['desde'] ?? null, $data['hasta'] ?? null)),
+                    ->query(fn ($query, array $data) => $query->createdBetween($data['desde'] ?? null, $data['hasta'] ?? null)),
             ])
             ->recordActions([
                 Action::make('editar')
@@ -258,6 +258,8 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
      * estado, que en creación es opcional (cae al default de la empresa) y
      * en edición se cambia únicamente vía la acción "Cambiar estado" de
      * ProfileStatusHistoryTable, para no perder el historial de auditoría.
+     *
+     * @return array<int, \Filament\Schemas\Components\Component>
      */
     protected function profileFormSchema(): array
     {

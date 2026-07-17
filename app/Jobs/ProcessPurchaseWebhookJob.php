@@ -86,6 +86,8 @@ class ProcessPurchaseWebhookJob implements ShouldQueue
      * que dispara configurado en esa línea; si la línea no tiene uno
      * configurado, el producto queda sin disparador y se avisa a los
      * admins por correo — una sola vez, en la creación.
+     *
+     * @param  array<string, mixed>  $productoData
      */
     protected function resolveProduct(array $productoData): Product
     {

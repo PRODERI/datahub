@@ -85,6 +85,9 @@ class BusinessLineCrud extends Component implements HasActions, HasSchemas, HasT
             ]);
     }
 
+    /**
+     * @return array<int, \Filament\Schemas\Components\Component>
+     */
     protected function formSchema(): array
     {
         return [

@@ -46,7 +46,7 @@ class FormCrud extends Component implements HasActions, HasSchemas, HasTable
         return $table
             ->query(fn (): Builder => Form::query()
                 ->where('company_id', $this->company->id)
-                ->withCount(['apiClients as api_clients_activas_count' => fn (Builder $q) => $q->active()]))
+                ->withCount(['apiClients as api_clients_activas_count' => fn ($q) => $q->active()]))
             ->columns([
                 TextColumn::make('nombre'),
                 TextColumn::make('leadSource.nombre')->label('Fuente de leads'),
@@ -96,6 +96,9 @@ class FormCrud extends Component implements HasActions, HasSchemas, HasTable
             ]);
     }
 
+    /**
+     * @return array<int, \Filament\Schemas\Components\Component>
+     */
     protected function formSchema(): array
     {
         return [

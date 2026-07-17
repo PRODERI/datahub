@@ -2,16 +2,17 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class Company extends Model
 {
-    use HasFactory, HasUuids;
+    use HasUuids;
 
     // Espeja los defaults de la migración para que un Company::create() sin
     // estos campos explícitos ya tenga el valor correcto en memoria (sin
@@ -44,6 +45,9 @@ class Company extends Model
 
     // ── Relaciones ──────────────────────────────────────────────
 
+    /**
+     * @return BelongsToMany<User, $this, CompanyUser>
+     */
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'company_user')
@@ -54,6 +58,8 @@ class Company extends Model
     /**
      * Usuarios con rol admin en esta empresa. El rol vive en Spatie
      * (teams escopeados por company_id), no en el pivot company_user.
+     *
+     * @return Collection<int, User>
      */
     public function admins(): Collection
     {
@@ -65,6 +71,8 @@ class Company extends Model
     /**
      * Usuarios con rol comercial en esta empresa — quienes trabajan los
      * leads y por eso son los destinatarios de "lead nuevo registrado".
+     *
+     * @return Collection<int, User>
      */
     public function comerciales(): Collection
     {
@@ -73,46 +81,73 @@ class Company extends Model
         return $this->users->filter(fn (User $user) => $user->roleInCompany($this) === 'comercial');
     }
 
+    /**
+     * @return HasMany<Profile, $this>
+     */
     public function profiles(): HasMany
     {
         return $this->hasMany(Profile::class);
     }
 
+    /**
+     * @return HasMany<ProfileStatus, $this>
+     */
     public function profileStatuses(): HasMany
     {
         return $this->hasMany(ProfileStatus::class);
     }
 
+    /**
+     * @return HasMany<LeadSource, $this>
+     */
     public function leadSources(): HasMany
     {
         return $this->hasMany(LeadSource::class);
     }
 
+    /**
+     * @return HasMany<BusinessLine, $this>
+     */
     public function businessLines(): HasMany
     {
         return $this->hasMany(BusinessLine::class);
     }
 
+    /**
+     * @return HasMany<Form, $this>
+     */
     public function forms(): HasMany
     {
         return $this->hasMany(Form::class);
     }
 
+    /**
+     * @return HasMany<ApiClient, $this>
+     */
     public function apiClients(): HasMany
     {
         return $this->hasMany(ApiClient::class);
     }
 
+    /**
+     * @return HasMany<Product, $this>
+     */
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);
     }
 
+    /**
+     * @return HasMany<ProfileMergeCandidate, $this>
+     */
     public function profileMergeCandidates(): HasMany
     {
         return $this->hasMany(ProfileMergeCandidate::class);
     }
 
+    /**
+     * @return HasMany<PaymentWebhookLog, $this>
+     */
     public function paymentWebhookLogs(): HasMany
     {
         return $this->hasMany(PaymentWebhookLog::class);
@@ -152,7 +187,11 @@ class Company extends Model
 
     // ── Scopes ──────────────────────────────────────────────────
 
-    public function scopeActive($query)
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
     }

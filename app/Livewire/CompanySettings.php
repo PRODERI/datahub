@@ -17,6 +17,11 @@ use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
+/**
+ * @property-read Schema $form Resuelto dinámicamente por
+ *   ResolvesDynamicLivewireProperties (vía InteractsWithSchemas) a partir
+ *   del método form() declarado abajo — no es una propiedad real de la clase.
+ */
 #[Title('Configuración')]
 class CompanySettings extends Component implements HasActions, HasSchemas
 {
@@ -25,6 +30,7 @@ class CompanySettings extends Component implements HasActions, HasSchemas
 
     public Company $company;
 
+    /** @var array<string, mixed>|null */
     public ?array $data = [];
 
     public function mount(Company $company): void

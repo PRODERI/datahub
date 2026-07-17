@@ -46,3 +46,16 @@ test('un comercial no puede ver la configuracion de la empresa', function () {
         ->test(CompanySettings::class, ['company' => $company])
         ->assertForbidden();
 });
+
+test('un admin puede generar el secreto del webhook de compras', function () {
+    [$company, $admin] = companySettingsFixtures();
+
+    expect($company->purchases_webhook_secret)->toBeNull();
+
+    Livewire::actingAs($admin)
+        ->test(CompanySettings::class, ['company' => $company])
+        ->callAction('generatePurchasesWebhookSecret')
+        ->assertOk();
+
+    expect($company->fresh()->purchases_webhook_secret)->not->toBeNull();
+});

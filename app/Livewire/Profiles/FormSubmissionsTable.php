@@ -2,12 +2,11 @@
 
 namespace App\Livewire\Profiles;
 
-use App\Models\Profile;
 use App\Models\FormSubmission;
+use App\Models\Profile;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
-use Filament\Notifications\Notification;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Support\Icons\Heroicon;
@@ -56,6 +55,8 @@ class FormSubmissionsTable extends Component implements HasActions, HasSchemas, 
 
     /**
      * Convierte la carga técnica del formulario en datos entendibles para el equipo comercial.
+     *
+     * @return array{contactName: string, contactSummary: string, contactFields: array<int, array<string, mixed>>, registrationFields: array<int, array<string, string>>, customFields: array<int, array<string, string>>}
      */
     private function presentSubmission(FormSubmission $submission): array
     {
@@ -102,7 +103,7 @@ class FormSubmissionsTable extends Component implements HasActions, HasSchemas, 
             'contactFields' => $contactFields,
             'registrationFields' => [
                 ['label' => 'Procedencia', 'value' => $this->displayValue($payload['procedencia'] ?? null)],
-                ['label' => 'Fecha de envío', 'value' => $submission->submitted_at?->format('d/m/Y · H:i') ?? '—'],
+                ['label' => 'Fecha de envío', 'value' => $submission->submitted_at->format('d/m/Y · H:i')],
             ],
             'customFields' => collect((array) ($payload['custom_fields'] ?? []))
                 ->map(fn ($value, $key) => [

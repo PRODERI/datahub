@@ -7,6 +7,7 @@ use App\Models\Profile;
 use App\Models\ProfileExport;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
@@ -30,6 +31,10 @@ class ProcessProfileExportJob implements ShouldQueue
 
             Storage::disk('local')->makeDirectory('exports');
             $handle = fopen(Storage::disk('local')->path($path), 'w');
+
+            if ($handle === false) {
+                throw new \RuntimeException("No se pudo abrir el archivo de exportación en {$path}.");
+            }
 
             fputcsv($handle, [
                 'Nombre completo', 'Tipo de documento', 'Número de documento', 'Email', 'Teléfono',
@@ -93,8 +98,10 @@ class ProcessProfileExportJob implements ShouldQueue
      * tableFilters que usa Filament: SelectFilter guarda bajo ['value'], un
      * Filter::make(...)->schema([...]) guarda bajo la clave del campo del
      * schema.
+     *
+     * @return Builder<Profile>
      */
-    protected function buildQuery()
+    protected function buildQuery(): Builder
     {
         $filters = $this->export->filters ?? [];
         $tableFilters = $filters['filters'] ?? [];
