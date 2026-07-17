@@ -14,7 +14,11 @@
 
     <div class="mt-6 max-w-xl rounded-xl border border-hairline bg-white p-6">
         <flux:heading size="lg">{{ __('Webhook de compras') }}</flux:heading>
-        <flux:text class="mb-4 mt-1">{{ __('Secreto para firmar (HMAC-SHA256) los eventos que envía tu plataforma de pagos.') }}</flux:text>
+        <flux:text class="mb-4 mt-1">{{ __('Comparte esta URL con la plataforma de pagos de la empresa — no cambia al regenerar el secreto.') }}</flux:text>
+
+        <flux:input readonly copyable :value="$this->purchasesWebhookUrl()" class="mb-6 font-mono" />
+
+        <flux:text class="mb-4">{{ __('Secreto para firmar (HMAC-SHA256) los eventos que envía tu plataforma de pagos.') }}</flux:text>
 
         {{ $this->generatePurchasesWebhookSecretAction }}
     </div>

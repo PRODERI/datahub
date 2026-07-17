@@ -101,6 +101,16 @@ class CompanySettings extends Component implements HasActions, HasSchemas
             });
     }
 
+    /**
+     * URL fija a compartir con la plataforma de pagos de la empresa (no
+     * cambia al regenerar el secreto — solo la firma que calculan con él sí
+     * cambia). docs/06-purchases-webhook-contract.md sección 2.
+     */
+    public function purchasesWebhookUrl(): string
+    {
+        return url("/api/v1/companies/{$this->company->id}/purchases/webhook");
+    }
+
     public function render(): View
     {
         return view('livewire.company-settings');
