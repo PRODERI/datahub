@@ -13,7 +13,7 @@
 >
     @if ($origin)
         <span
-            class="inline-block size-[7px] shrink-0 rounded-full"
+            class="inline-block size-1.75 shrink-0 rounded-full"
             style="background-color: {{ $origin->color }};"
             title="{{ $origin->nombre }}"
         ></span>

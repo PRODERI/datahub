@@ -35,7 +35,7 @@
             <div class="flex size-8 items-center justify-center rounded-lg bg-white/15">
                 <flux:icon icon="calendar-days" class="size-4" aria-hidden="true" />
             </div>
-            <flux:heading id="registro-heading" size="lg" class="!text-white">Información del registro</flux:heading>
+            <flux:heading id="registro-heading" size="lg" class="text-white!">Información del registro</flux:heading>
         </div>
 
         <dl class="grid gap-4 sm:grid-cols-2">
