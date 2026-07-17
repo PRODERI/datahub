@@ -45,19 +45,20 @@ test('profilesByStatus incluye estados sin perfiles en el rango', function () {
     expect($byLabel['Asociado']['color'])->toBe('#1E7A5F');
 });
 
-test('newProfilesTimeSeries excluye perfiles fuera del rango y rellena los dias sin altas con 0', function () {
+test('newProfilesTimeSeries agrupa por mes, excluye fuera de rango y rellena meses sin altas con 0', function () {
     $company = dashboardCompany();
     $status = ProfileStatus::create(['company_id' => $company->id, 'nombre' => 'No Afiliado', 'slug' => 'no-afiliado', 'color' => '#8B8578', 'is_default' => true]);
 
     dashboardProfile($company, $status, '2026-06-05 09:00:00');
-    dashboardProfile($company, $status, '2026-06-05 15:00:00');
-    dashboardProfile($company, $status, '2026-07-15 09:00:00');
+    dashboardProfile($company, $status, '2026-06-20 15:00:00');
+    dashboardProfile($company, $status, '2026-08-01 09:00:00');
+    dashboardProfile($company, $status, '2026-05-31 09:00:00');
 
-    $stats = (new DashboardStatsService)->forCompany($company->id, '2026-06-01', '2026-06-07');
+    $stats = (new DashboardStatsService)->forCompany($company->id, '2026-06-01', '2026-08-31');
 
-    expect($stats->newProfilesSeries['labels'])->toHaveCount(7);
-    expect($stats->totalNewProfiles)->toBe(2);
-    expect($stats->newProfilesSeries['values'])->toBe([0, 0, 0, 0, 2, 0, 0]);
+    expect($stats->newProfilesSeries['labels'])->toHaveCount(3);
+    expect($stats->totalNewProfiles)->toBe(3);
+    expect($stats->newProfilesSeries['values'])->toBe([2, 0, 1]);
 });
 
 test('revenueByProduct y revenueByBusinessLine suman monto solo dentro del rango', function () {

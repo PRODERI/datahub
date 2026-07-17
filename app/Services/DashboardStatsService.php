@@ -181,9 +181,11 @@ class DashboardStatsService
 
     /**
      * Convierte un mapa fecha => conteo (con huecos) en labels/values
-     * completos para un line chart. Rangos >62 días se re-agrupan por
-     * semana en PHP (DATE() de SQL es portable entre SQLite/MySQL, el
-     * truncado a semana no lo es igual en ambos motores).
+     * agrupados por mes para las series de tiempo del dashboard. Se agrega
+     * en PHP sobre los conteos diarios ya traídos (DATE() de SQL es
+     * portable entre SQLite/MySQL; truncar a mes directamente en SQL no lo
+     * es igual en ambos motores — SQLite usa strftime, MySQL usa
+     * DATE_FORMAT).
      *
      * @param  Collection<string, int>  $counts
      * @return array{labels: array<int, string>, values: array<int, int>}
@@ -191,30 +193,16 @@ class DashboardStatsService
     protected function fillDateRange(Collection $counts, string $desde, string $hasta): array
     {
         $period = CarbonPeriod::create($desde, $hasta);
-        $useWeekly = CarbonImmutable::parse($desde)->diffInDays(CarbonImmutable::parse($hasta)) > 62;
-
-        if (! $useWeekly) {
-            $labels = [];
-            $values = [];
-
-            foreach ($period as $date) {
-                $labels[] = $date->format('d/m');
-                $values[] = (int) ($counts[$date->format('Y-m-d')] ?? 0);
-            }
-
-            return ['labels' => $labels, 'values' => $values];
-        }
-
-        $weekly = [];
+        $monthly = [];
 
         foreach ($period as $date) {
-            $weekKey = $date->startOfWeek()->format('Y-m-d');
-            $weekly[$weekKey] = ($weekly[$weekKey] ?? 0) + (int) ($counts[$date->format('Y-m-d')] ?? 0);
+            $monthKey = $date->format('Y-m');
+            $monthly[$monthKey] = ($monthly[$monthKey] ?? 0) + (int) ($counts[$date->format('Y-m-d')] ?? 0);
         }
 
         return [
-            'labels' => array_map(fn (string $k) => 'Sem. '.CarbonImmutable::parse($k)->format('d/m'), array_keys($weekly)),
-            'values' => array_values($weekly),
+            'labels' => array_map(fn (string $k) => CarbonImmutable::parse("{$k}-01")->translatedFormat('M Y'), array_keys($monthly)),
+            'values' => array_values($monthly),
         ];
     }
 }
