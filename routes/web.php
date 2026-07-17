@@ -12,6 +12,7 @@ use App\Livewire\Catalogs\ProductCrud;
 use App\Livewire\Catalogs\ProfileImportCrud;
 use App\Livewire\Catalogs\ProfileStatusCrud;
 use App\Livewire\CompanySettings;
+use App\Livewire\Dashboard;
 use App\Livewire\MergeCandidates\MergeCandidateIndex;
 use App\Livewire\Profiles\ProfileExportCrud;
 use App\Livewire\Profiles\ProfileIndex;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::view('dashboard', 'dashboard')->name('dashboard');
+    Route::livewire('dashboard', Dashboard::class)->name('dashboard');
 });
 
 Route::middleware(['auth', 'superadmin'])
