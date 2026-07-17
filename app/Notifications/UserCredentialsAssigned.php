@@ -26,6 +26,9 @@ class UserCredentialsAssigned extends Notification implements ShouldQueue
         public string $plainPassword,
     ) {}
 
+    /**
+     * @return array<int, string>
+     */
     public function via(object $notifiable): array
     {
         return ['mail'];

@@ -17,6 +17,9 @@ class NewLeadRegistered extends Notification implements ShouldQueue
         $this->profile->loadMissing('company');
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function via(object $notifiable): array
     {
         return ['mail'];

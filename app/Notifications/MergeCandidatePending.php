@@ -17,6 +17,9 @@ class MergeCandidatePending extends Notification implements ShouldQueue
         $this->candidate->loadMissing(['company', 'profileA', 'profileB']);
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function via(object $notifiable): array
     {
         return ['mail'];

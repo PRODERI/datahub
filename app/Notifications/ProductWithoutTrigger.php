@@ -17,6 +17,9 @@ class ProductWithoutTrigger extends Notification implements ShouldQueue
         $this->product->loadMissing(['company', 'businessLine']);
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function via(object $notifiable): array
     {
         return ['mail'];

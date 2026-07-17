@@ -24,6 +24,8 @@ class ProfileMatchingService
      *   company_id, document_type_id (ya resuelto, no el código),
      *   numero_documento, email, telefono, nombres, apellidos, ciudad, pais,
      *   created_by_user_id (solo si source = manual)
+     *
+     * @param  array<string, mixed>  $data
      */
     public function createOrMatch(array $data, string $source = 'form'): ProfileMatchResult
     {
@@ -136,6 +138,9 @@ class ProfileMatchingService
      * lowercase/trim, teléfono solo dígitos. El teléfono nunca se usa como
      * criterio de dedup, pero se normaliza igual para mantener consistencia
      * en cómo se guarda.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
      */
     protected function normalize(array $data): array
     {
@@ -205,6 +210,8 @@ class ProfileMatchingService
      * existente. Nunca sobreescribe un dato que ya tenía — así un formulario
      * con datos incompletos no corrompe una edición manual previa de un
      * comercial.
+     *
+     * @param  array<string, mixed>  $data
      */
     protected function fillMissingAttributes(Profile $profile, array $data): void
     {
