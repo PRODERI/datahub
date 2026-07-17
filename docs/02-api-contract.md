@@ -147,32 +147,13 @@ Reintentos del mismo formulario (timeout del lado del cliente) no son un
 problema — no es destructivo, simplemente crea otro `form_submission` para
 el mismo perfil (información válida: "volvió a registrarse").
 
-## `POST /api/v1/payments/webhook/{provider}`
+## `POST /api/v1/companies/{company_id}/purchases/webhook`
 
-Separado del endpoint de ingesta — autenticación distinta (firma específica
-del proveedor de pago, no `api_key`).
-
-**Flujo:**
-1. Verificar firma según el proveedor (Wompi/PayU/ePayco firman distinto —
-   confirmar con el usuario cuál(es) usar antes de implementar la
-   verificación específica)
-2. Guardar primero en `payment_webhook_logs` con `idempotency_key` = event
-   id del proveedor (evita reprocesar si el proveedor reintenta)
-3. Si `idempotency_key` ya existe → responder `200` sin reprocesar
-4. Encolar `ProcessPaymentWebhookJob` (procesamiento asíncrono — el
-   proveedor solo necesita un `200 OK` rápido)
-5. Responder `200` inmediatamente
-
-**Dentro del Job:**
-1. Buscar el perfil por `payment_reference`/documento/email según lo que
-   mande el proveedor en el payload
-2. Si no se encuentra perfil → marcar `payment_webhook_logs.error`, dejar
-   `processed = false` para revisión manual (no fallar el job silenciosamente)
-3. Si se encuentra → registrar la compra en `profile_products` (`source =
-   webhook`) y, si el producto tiene `triggers_status_id`, llamar
-   `ProfileStatusService::change()` con `trigger_type = webhook` y
-   `source_reference = idempotency_key`
-4. Marcar `payment_webhook_logs.processed = true`, vincular `profile_id`
+**Contrato completo movido a `docs/06-purchases-webhook-contract.md`** —
+no se conecta directo a un proveedor de pagos (ePayco/Wompi/PayU); recibe
+el aviso de la plataforma interna propia de la empresa que gestiona el
+proceso de pago. Firma HMAC propia (no `api_key`), un secreto por empresa
+generado desde Configuración.
 
 ## Nota de seguridad para quien administra los formularios
 
