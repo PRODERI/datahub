@@ -78,6 +78,17 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute($apiClient?->rate_limit_per_minute ?? 60)
                 ->by($apiClient?->id ?? $request->ip());
         });
+
+        // Throttle por company_id (no por api_client: este webhook no usa
+        // Bearer token), configurable por empresa vía
+        // purchases_webhook_rate_limit_per_minute.
+        RateLimiter::for('purchases-webhook', function (Request $request) {
+            $companyId = $request->route('company_id');
+            $company = $companyId ? Company::find($companyId) : null;
+
+            return Limit::perMinute($company?->purchases_webhook_rate_limit_per_minute ?? 60)
+                ->by($companyId ?? $request->ip());
+        });
     }
 
     /**

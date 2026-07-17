@@ -9,15 +9,13 @@ return new class extends Migration
     public function up(): void
     {
         // Asume que la tabla `users` estándar de Laravel ya existe.
-        // Un usuario puede pertenecer a varias empresas (ej: comercial que trabaja en las 2).
-        // 'role' se mantiene simple aquí; si más adelante necesitan permisos
-        // más granulares, se puede migrar a spatie/laravel-permission con
-        // su feature de "teams" escopeado por company_id sin romper este pivot.
+        // Un usuario puede pertenecer a varias empresas (ej: comercial que
+        // trabaja en las 2). El rol dentro de cada empresa vive en Spatie
+        // (teams escopeadas por company_id), no en este pivot.
         Schema::create('company_user', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('company_id')->constrained()->cascadeOnDelete();
             $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
-            $table->string('role', 30)->default('comercial'); // admin | comercial
             $table->timestamps();
 
             $table->unique(['company_id', 'user_id']);

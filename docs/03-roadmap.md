@@ -52,18 +52,29 @@ corriste las migraciones.
       200 status=matched; conflicto de dedup → 201 status=conflict +
       verificar que se creó el `ProfileMergeCandidate`
 
-## 2. Webhook de pagos
+## 2. Webhook de compras — COMPLETO
 
-- [ ] `App\Http\Controllers\Api\PaymentWebhookController@handle`
-- [ ] Verificación de firma del proveedor (confirmar proveedor(es) con el
-      usuario antes de implementar — Wompi/PayU/ePayco firman distinto)
-- [ ] `App\Jobs\ProcessPaymentWebhookJob` — flujo completo descrito en
-      `02-api-contract.md`
-- [ ] `routes/api.php`: `POST /api/v1/payments/webhook/{provider}`
-- [ ] Test: idempotencia (mismo `idempotency_key` 2 veces → solo procesa
-      una vez), perfil no encontrado → log de error sin crash, producto con
-      `triggers_status_id` → verificar que `ProfileStatusService::change()`
-      se llamó con `trigger_type = webhook`
+> Reemplaza la versión anterior de esta sección (asumía conexión directa a
+> ePayco). Implementado según `06-purchases-webhook-contract.md`: firma HMAC
+> propia por empresa, no la del proveedor de pagos.
+
+- [x] `App\Http\Controllers\Api\PurchaseWebhookController@handle`
+- [x] Verificación de firma HMAC-SHA256 propia por empresa
+      (`Company::verifyPurchasesWebhookSignature()`, secreto cifrado en
+      `companies.purchases_webhook_secret`, generado desde Configuración)
+- [x] `App\Jobs\ProcessPurchaseWebhookJob` — flujo completo de
+      `06-purchases-webhook-contract.md` sección 7: busca/crea perfil vía
+      `ProfileMatchingService`, busca/crea producto y línea de negocio,
+      hereda `default_triggers_status_id` de la línea de negocio, notifica
+      a admins (`ProductWithoutTrigger`) si el producto queda sin
+      disparador configurado
+- [x] `routes/api.php`: `POST /api/v1/companies/{company_id}/purchases/webhook`
+- [x] Test (`tests/Feature/Api/PurchaseWebhookTest.php`): firma inválida →
+      401; empresa sin secreto → 401; validación → 422; idempotencia por
+      `event_id`; perfil no encontrado → se crea uno nuevo; producto/línea
+      de negocio nuevos → creación automática y notificación cuando no hay
+      estado configurado; `triggers_status_id` → verifica
+      `ProfileStatusService::change()` con `trigger_type = webhook`
 
 ## 3. Rutas y scoping del panel interno
 

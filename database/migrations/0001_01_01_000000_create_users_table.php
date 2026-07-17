@@ -17,6 +17,15 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->text('two_factor_secret')->nullable();
+            $table->text('two_factor_recovery_codes')->nullable();
+            $table->timestamp('two_factor_confirmed_at')->nullable();
+            // Rol de plataforma, distinto de admin/comercial (que son por
+            // empresa vía Spatie teams) — puede crear y administrar
+            // cualquier empresa. No se modela como rol de Spatie porque las
+            // teams de Spatie están escopeadas por company_id; esto es
+            // deliberadamente ortogonal a eso.
+            $table->boolean('is_superadmin')->default(false);
             $table->rememberToken();
             $table->timestamps();
         });

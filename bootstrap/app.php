@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AuthenticateApiClient;
+use App\Http\Middleware\AuthenticatePurchaseWebhook;
 use App\Http\Middleware\EnsureBelongsToCompany;
 use App\Http\Middleware\EnsureIsSuperAdmin;
 use Illuminate\Foundation\Application;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'company.access' => EnsureBelongsToCompany::class,
             'auth.api_client' => AuthenticateApiClient::class,
+            'auth.purchases_webhook' => AuthenticatePurchaseWebhook::class,
             'superadmin' => EnsureIsSuperAdmin::class,
         ]);
     })

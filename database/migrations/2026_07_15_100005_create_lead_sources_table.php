@@ -13,6 +13,7 @@ return new class extends Migration
             $table->foreignUuid('company_id')->constrained()->cascadeOnDelete();
             $table->string('nombre');
             $table->string('slug');
+            $table->string('color', 7)->default('#8B8578');
             $table->boolean('is_active')->default(true);
             $table->timestamps();
 

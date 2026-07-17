@@ -54,7 +54,7 @@ class BusinessLineCrud extends Component implements HasActions, HasSchemas, HasT
                 Action::make('editar')
                     ->label('Editar')
                     ->icon(Heroicon::PencilSquare)
-                    ->fillForm(fn (BusinessLine $record): array => $record->only(['nombre', 'slug', 'is_active']))
+                    ->fillForm(fn (BusinessLine $record): array => $record->only(['nombre', 'slug', 'default_triggers_status_id', 'is_active']))
                     ->schema($this->formSchema())
                     ->action(function (BusinessLine $record, array $data): void {
                         $this->authorize('update', $record);
@@ -91,6 +91,10 @@ class BusinessLineCrud extends Component implements HasActions, HasSchemas, HasT
                 ->live(onBlur: true)
                 ->afterStateUpdated(fn ($state, callable $set) => $set('slug', Str::slug($state))),
             TextInput::make('slug')->required(),
+            Select::make('default_triggers_status_id')
+                ->label('Estado que dispara por defecto')
+                ->helperText('Si el webhook de compras crea un producto nuevo en esta línea de negocio (sku desconocido), hereda este estado. Opcional — si lo dejas vacío, se avisa por correo a los admins para que lo configuren manualmente.')
+                ->options(fn () => ProfileStatus::forCompany($this->company->id)->active()->pluck('nombre', 'id')),
             Toggle::make('is_active')->label('Activo')->default(true),
         ];
     }

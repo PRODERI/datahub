@@ -15,6 +15,7 @@ class BusinessLine extends Model
         'company_id',
         'nombre',
         'slug',
+        'default_triggers_status_id',
         'is_active',
     ];
 
@@ -25,6 +26,16 @@ class BusinessLine extends Model
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    /**
+     * Estado que hereda automáticamente un producto nuevo creado por el
+     * webhook de compras cuando su sku no existía aún en esta línea de
+     * negocio (docs/06-purchases-webhook-contract.md sección 7.3).
+     */
+    public function defaultTriggersStatus(): BelongsTo
+    {
+        return $this->belongsTo(ProfileStatus::class, 'default_triggers_status_id');
     }
 
     public function products(): HasMany

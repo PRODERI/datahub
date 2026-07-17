@@ -13,22 +13,33 @@ class Company extends Model
 {
     use HasFactory, HasUuids;
 
+    // Espeja los defaults de la migración para que un Company::create() sin
+    // estos campos explícitos ya tenga el valor correcto en memoria (sin
+    // esto, un formulario que dependa de este valor justo después de crear
+    // la empresa vería null en vez del default real de la columna).
+    protected $attributes = [
+        'purchases_webhook_rate_limit_per_minute' => 60,
+        'notify_new_leads' => true,
+    ];
+
     protected $fillable = [
         'nombre',
         'slug',
         'is_active',
-        'epayco_p_cust_id_cliente',
-        'epayco_p_key',
+        'purchases_webhook_secret',
+        'purchases_webhook_rate_limit_per_minute',
         'notify_new_leads',
     ];
 
     protected $hidden = [
-        'epayco_p_key',
+        'purchases_webhook_secret',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
         'notify_new_leads' => 'boolean',
+        'purchases_webhook_secret' => 'encrypted',
+        'purchases_webhook_rate_limit_per_minute' => 'integer',
     ];
 
     // ── Relaciones ──────────────────────────────────────────────
@@ -105,6 +116,38 @@ class Company extends Model
     public function paymentWebhookLogs(): HasMany
     {
         return $this->hasMany(PaymentWebhookLog::class);
+    }
+
+    // ── Webhook de compras (docs/06-purchases-webhook-contract.md) ─
+
+    /**
+     * Genera un secreto en texto plano. Solo se muestra una vez al
+     * generarlo desde el panel — quien llama debe mostrarlo y luego
+     * guardarlo con update(['purchases_webhook_secret' => $secret]).
+     */
+    public static function generatePurchasesWebhookSecret(): string
+    {
+        return Str::random(48);
+    }
+
+    /**
+     * firma = HMAC_SHA256(cuerpo_crudo_del_request, secreto), enviada como
+     * "sha256=<hex>" en X-Signature. El cuerpo debe firmarse tal cual llegó
+     * (bytes exactos), no un objeto reconstruido.
+     */
+    public function verifyPurchasesWebhookSignature(string $rawBody, ?string $signatureHeader): bool
+    {
+        if (blank($this->purchases_webhook_secret) || blank($signatureHeader)) {
+            return false;
+        }
+
+        if (! str_starts_with($signatureHeader, 'sha256=')) {
+            return false;
+        }
+
+        $expected = hash_hmac('sha256', $rawBody, $this->purchases_webhook_secret);
+
+        return hash_equals($expected, substr($signatureHeader, strlen('sha256=')));
     }
 
     // ── Scopes ──────────────────────────────────────────────────

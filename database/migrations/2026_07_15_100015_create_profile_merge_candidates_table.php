@@ -21,6 +21,9 @@ return new class extends Migration
             $table->string('status', 20)->default('pending'); // pending | merged | rejected
             $table->foreignUuid('resolved_by_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignUuid('kept_profile_id')->nullable()->constrained('profiles')->nullOnDelete();
+            // Bitácora de qué filas se reasignaron al fusionar, por tabla:
+            // {"form_submissions": [...], "profile_comments": [...], "profile_products": [...], "profile_status_history": [...]}
+            $table->json('moved_records')->nullable();
             $table->timestamp('resolved_at')->nullable();
             $table->timestamps();
 
