@@ -156,6 +156,18 @@ class ProfileMatchingService
             $data['telefono'] = preg_replace('/\D/', '', $data['telefono']);
         }
 
+        // Normaliza a "Cada Palabra En Mayúscula" — algunas fuentes (CSV
+        // importado, formularios externos, plataforma de pagos) mandan
+        // todo en mayúsculas o minúsculas sin ningún criterio, y sin esto
+        // quedan perfiles con casing inconsistente entre sí. Se aplica
+        // aquí (punto único de entrada) para cubrir todos los caminos:
+        // import, API de leads, webhook de compras y creación manual.
+        foreach (['nombres', 'apellidos', 'ciudad', 'pais'] as $field) {
+            if (! empty($data[$field])) {
+                $data[$field] = mb_convert_case(trim((string) $data[$field]), MB_CASE_TITLE, 'UTF-8');
+            }
+        }
+
         return $data;
     }
 
