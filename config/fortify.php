@@ -161,7 +161,10 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Registro deshabilitado a propósito: los usuarios se crean solo
+        // desde el panel (UserCrud) por un admin de la empresa, nunca por
+        // autoservicio público — ver auditoría de seguridad.
+        // Features::registration(),
         Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([

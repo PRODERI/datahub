@@ -4,6 +4,7 @@ use App\Http\Middleware\AuthenticateApiClient;
 use App\Http\Middleware\AuthenticatePurchaseWebhook;
 use App\Http\Middleware\EnsureBelongsToCompany;
 use App\Http\Middleware\EnsureIsSuperAdmin;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth.purchases_webhook' => AuthenticatePurchaseWebhook::class,
             'superadmin' => EnsureIsSuperAdmin::class,
         ]);
+
+        $middleware->append(SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

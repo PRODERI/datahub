@@ -80,8 +80,9 @@ class ProfileImportCrud extends Component implements HasActions, HasSchemas, Has
                             ->label('Archivo CSV')
                             ->disk('local')
                             ->directory('imports')
-                            ->preserveFilenames()
                             ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel'])
+                            ->maxSize(10240)
+                            ->storeFileNamesIn('archivo_nombre_original')
                             ->required(),
                     ])
                     ->action(function (array $data): void {
@@ -102,7 +103,7 @@ class ProfileImportCrud extends Component implements HasActions, HasSchemas, Has
                         $import = ProfileImport::create([
                             'company_id' => $this->company->id,
                             'uploaded_by_user_id' => auth()->id(),
-                            'original_filename' => basename($storedPath),
+                            'original_filename' => $data['archivo_nombre_original'] ?? basename($storedPath),
                             'file_path' => $storedPath,
                             'status' => ImportStatus::Pending,
                         ]);
