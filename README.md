@@ -153,10 +153,9 @@ app/
   Notifications/   Emails (lead nuevo, conflicto, producto sin disparador)
   Policies/        Autorización por Policy, granular por CompanyPermission
   Services/        Lógica de negocio no negociable (ver más abajo)
-docs/              Documentación de arquitectura, API y guías de uso
 ```
 
-**Invariantes de dominio, no negociables** (`.claude/rules/laravel-domain-invariants.md`):
+**Invariantes de dominio, no negociables**:
 
 - Nunca crear un `Profile` con `Model::create()` directo — siempre vía
   `ProfileMatchingService::createOrMatch()`.
@@ -166,14 +165,9 @@ docs/              Documentación de arquitectura, API y guías de uso
 
 ## Documentación
 
-| Documento | Para quién |
-|---|---|
-| [docs/01-architecture.md](docs/01-architecture.md) | Arquitectura y decisiones de diseño ya cerradas |
-| [docs/02-api-contract.md](docs/02-api-contract.md) | Contrato de la API de ingesta de leads (`POST /api/v1/leads`) |
-| [docs/03-roadmap.md](docs/03-roadmap.md) | Historial de fases de construcción |
-| [docs/04-frontend-plan.md](docs/04-frontend-plan.md) | Plan del frontend interno (Fase 2) |
-| [docs/05-design-system.md](docs/05-design-system.md) | Tokens de color, tipografía y componentes de marca |
-| [docs/06-purchases-webhook-contract.md](docs/06-purchases-webhook-contract.md) | Contrato técnico del webhook de compras (referencia interna) |
-| [docs/07-guia-integracion-webhook-compras.md](docs/07-guia-integracion-webhook-compras.md) | Guía de integración del webhook de compras, para entregar al equipo externo de la plataforma de pagos |
-| [docs/08-guia-de-uso.md](docs/08-guia-de-uso.md) | Manual de uso del panel para comerciales y admins |
-| [CLAUDE.md](CLAUDE.md) | Punto de entrada operativo para trabajar con Claude Code en este repo |
+`CLAUDE.md`, `.claude/` y `docs/` (arquitectura, contratos de API, guía de
+uso, roadmap) existen en este proyecto pero **no se versionan en este
+repositorio** a propósito — están en `.gitignore` para no facilitar
+replicar la lógica de negocio de la app si el repo se filtra o cambia de
+visibilidad. Se distribuyen al equipo por otro canal (compartidos
+directamente, no por GitHub).

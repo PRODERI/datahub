@@ -24,3 +24,11 @@ yarn-error.log
 /.zed
 /.docs
 .CLAUDE.md
+
+# No publicar en GitHub: instrucciones/reglas de Claude Code y
+# documentación interna de arquitectura/API/roadmap — quedan solo en
+# local para no facilitar replicar la app si el repo se filtra o se
+# vuelve público.
+/CLAUDE.md
+/.claude/
+/docs/
