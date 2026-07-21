@@ -162,12 +162,3 @@ app/
 - Nunca asignar `profile_status_id` directo — siempre vía
   `ProfileStatusService::change()` (deja auditoría en
   `profile_status_history`).
-
-## Documentación
-
-`CLAUDE.md`, `.claude/` y `docs/` (arquitectura, contratos de API, guía de
-uso, roadmap) existen en este proyecto pero **no se versionan en este
-repositorio** a propósito — están en `.gitignore` para no facilitar
-replicar la lógica de negocio de la app si el repo se filtra o cambia de
-visibilidad. Se distribuyen al equipo por otro canal (compartidos
-directamente, no por GitHub).
