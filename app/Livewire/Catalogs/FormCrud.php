@@ -5,6 +5,7 @@ namespace App\Livewire\Catalogs;
 use App\Models\Company;
 use App\Models\Form;
 use App\Models\LeadSource;
+use App\Models\ProfileStatus;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -50,6 +51,7 @@ class FormCrud extends Component implements HasActions, HasSchemas, HasTable
             ->columns([
                 TextColumn::make('nombre'),
                 TextColumn::make('leadSource.nombre')->label('Fuente de leads'),
+                TextColumn::make('defaultProfileStatus.nombre')->label('Estado inicial')->placeholder('Por defecto de la empresa'),
                 TextColumn::make('external_form_id')->label('ID en sistema origen')->placeholder('—'),
                 TextColumn::make('api_clients_activas_count')->label('API keys activas'),
                 IconColumn::make('is_active')->label('Activo')->boolean(),
@@ -63,7 +65,7 @@ class FormCrud extends Component implements HasActions, HasSchemas, HasTable
                 Action::make('editar')
                     ->label('Editar')
                     ->icon(Heroicon::PencilSquare)
-                    ->fillForm(fn (Form $record): array => $record->only(['nombre', 'lead_source_id', 'external_form_id', 'is_active']))
+                    ->fillForm(fn (Form $record): array => $record->only(['nombre', 'lead_source_id', 'default_profile_status_id', 'external_form_id', 'is_active']))
                     ->schema($this->formSchema())
                     ->action(function (Form $record, array $data): void {
                         $this->authorize('update', $record);
@@ -107,6 +109,10 @@ class FormCrud extends Component implements HasActions, HasSchemas, HasTable
                 ->label('Fuente de leads')
                 ->options(fn () => LeadSource::forCompany($this->company->id)->active()->pluck('nombre', 'id'))
                 ->required(),
+            Select::make('default_profile_status_id')
+                ->label('Estado inicial para perfiles nuevos')
+                ->helperText('Si lo dejas vacío, un perfil nuevo creado desde este formulario cae al estado por defecto de la empresa. Configúralo si este formulario es, por ejemplo, un registro de Afiliados.')
+                ->options(fn () => ProfileStatus::forCompany($this->company->id)->active()->pluck('nombre', 'id')),
             TextInput::make('external_form_id')
                 ->label('ID en sistema origen')
                 ->helperText('ID de este formulario en WordPress u otro sistema, si aplica — opcional, solo para tu referencia.'),

@@ -5,6 +5,7 @@ use App\Models\ApiClient;
 use App\Models\Company;
 use App\Models\Form;
 use App\Models\LeadSource;
+use App\Models\ProfileStatus;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Livewire\Livewire;
@@ -47,6 +48,28 @@ test('un admin puede crear un formulario', function () {
         ->assertOk();
 
     expect(Form::where('company_id', $company->id)->where('nombre', 'Registro Webinar Julio')->exists())->toBeTrue();
+});
+
+test('un admin puede configurar el estado inicial de un formulario', function () {
+    [$company, $admin, , $leadSource] = formCrudFixtures();
+
+    $afiliado = ProfileStatus::create([
+        'company_id' => $company->id,
+        'nombre' => 'Afiliado',
+        'slug' => 'afiliado',
+    ]);
+
+    Livewire::actingAs($admin)
+        ->test(FormCrud::class, ['company' => $company])
+        ->callTableAction('crear', data: [
+            'nombre' => 'Registro Afiliados',
+            'lead_source_id' => $leadSource->id,
+            'default_profile_status_id' => $afiliado->id,
+        ])
+        ->assertOk();
+
+    $form = Form::where('company_id', $company->id)->where('nombre', 'Registro Afiliados')->firstOrFail();
+    expect($form->default_profile_status_id)->toBe($afiliado->id);
 });
 
 test('un comercial puede ver la lista pero no crear/editar/eliminar formularios', function () {

@@ -122,6 +122,50 @@ test('crea un perfil nuevo y responde 201 con status created', function () {
     expect($formSubmission->procedencia)->toBe('Webinar Fraude Julio 2026');
 });
 
+test('un formulario con estado inicial configurado crea el perfil nuevo con ese estado', function () {
+    [$apiClient, $plainKey] = createLeadApiClient();
+
+    $afiliado = ProfileStatus::create([
+        'company_id' => $apiClient->company_id,
+        'nombre' => 'Afiliado',
+        'slug' => 'afiliado',
+    ]);
+
+    $apiClient->form->update(['default_profile_status_id' => $afiliado->id]);
+
+    $this->postJson('/api/v1/leads', [
+        'profile' => [
+            'numero_documento' => '900800700',
+            'email' => 'afiliado@email.com',
+            'nombre_completo' => 'Nuevo Afiliado',
+        ],
+    ], [
+        'Authorization' => "Bearer {$plainKey}",
+    ])->assertStatus(201);
+
+    $profile = Profile::where('email', 'afiliado@email.com')->firstOrFail();
+    expect($profile->profile_status_id)->toBe($afiliado->id);
+});
+
+test('un formulario sin estado inicial configurado cae al estado por defecto de la empresa', function () {
+    [$apiClient, $plainKey] = createLeadApiClient();
+
+    $defaultStatus = ProfileStatus::where('company_id', $apiClient->company_id)->where('is_default', true)->firstOrFail();
+
+    $this->postJson('/api/v1/leads', [
+        'profile' => [
+            'numero_documento' => '111222333',
+            'email' => 'normal@email.com',
+            'nombre_completo' => 'Lead Normal',
+        ],
+    ], [
+        'Authorization' => "Bearer {$plainKey}",
+    ])->assertStatus(201);
+
+    $profile = Profile::where('email', 'normal@email.com')->firstOrFail();
+    expect($profile->profile_status_id)->toBe($defaultStatus->id);
+});
+
 test('asume CC cuando el formulario no manda document_type', function () {
     [, $plainKey] = createLeadApiClient();
 

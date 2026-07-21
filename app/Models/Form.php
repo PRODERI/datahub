@@ -15,6 +15,7 @@ class Form extends Model
     protected $fillable = [
         'company_id',
         'lead_source_id',
+        'default_profile_status_id',
         'nombre',
         'external_form_id',
         'is_active',
@@ -40,6 +41,18 @@ class Form extends Model
     public function leadSource(): BelongsTo
     {
         return $this->belongsTo(LeadSource::class);
+    }
+
+    /**
+     * Estado con el que arranca un perfil creado desde este formulario, si
+     * se configura. Nulo = cae al estado por defecto de la empresa (mismo
+     * comportamiento que si nunca se hubiera agregado esta columna).
+     *
+     * @return BelongsTo<ProfileStatus, $this>
+     */
+    public function defaultProfileStatus(): BelongsTo
+    {
+        return $this->belongsTo(ProfileStatus::class, 'default_profile_status_id');
     }
 
     /**

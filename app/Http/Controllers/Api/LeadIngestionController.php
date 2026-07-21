@@ -46,6 +46,11 @@ class LeadIngestionController extends Controller
             'nombres' => $profileData['nombre_completo'] ?? null,
             'ciudad' => $profileData['ciudad'] ?? null,
             'pais' => $profileData['pais'] ?? null,
+            // Configurado por un admin en Catálogos → Formularios (nunca
+            // decidido por el payload externo) — solo aplica si el
+            // resultado es un perfil nuevo, createOrMatch() lo ignora si
+            // hace match con uno existente.
+            'profile_status_id' => $apiClient->form?->default_profile_status_id,
         ], source: 'form');
 
         $formSubmission = FormSubmission::create([
