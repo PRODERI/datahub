@@ -4,10 +4,13 @@ namespace App\Jobs;
 
 use App\Enums\ImportStatus;
 use App\Enums\ProfileMatchStatus;
+use App\Enums\TriggerType;
 use App\Models\DocumentType;
+use App\Models\Profile;
 use App\Models\ProfileImport;
 use App\Models\ProfileStatus;
 use App\Services\ProfileMatchingService;
+use App\Services\ProfileStatusService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -26,7 +29,7 @@ class ProcessProfileImportJob implements ShouldQueue
         public ProfileImport $import,
     ) {}
 
-    public function handle(ProfileMatchingService $profileMatchingService): void
+    public function handle(ProfileMatchingService $profileMatchingService, ProfileStatusService $profileStatusService): void
     {
         $this->import->update(['status' => ImportStatus::Processing, 'started_at' => now()]);
 
@@ -42,8 +45,8 @@ class ProcessProfileImportJob implements ShouldQueue
             return;
         }
 
-        $statusIdsByName = ProfileStatus::forCompany($this->import->company_id)
-            ->get(['id', 'nombre'])
+        $statusesByName = ProfileStatus::forCompany($this->import->company_id)
+            ->get(['id', 'nombre', 'orden'])
             ->keyBy(fn ($status) => mb_strtolower(trim($status->nombre)));
 
         $file = new SplFileObject($absolutePath);
@@ -71,7 +74,7 @@ class ProcessProfileImportJob implements ShouldQueue
             try {
                 $data = array_combine($header, array_pad(array_slice($row, 0, count($header)), count($header), null));
 
-                $this->importRow($data, $statusIdsByName, $profileMatchingService, $counts, $rowNumber, $rowErrors);
+                $this->importRow($data, $statusesByName, $profileMatchingService, $profileStatusService, $counts, $rowNumber, $rowErrors);
             } catch (Throwable $e) {
                 $counts['error']++;
                 $rowErrors[] = ['fila' => $rowNumber, 'mensaje' => 'Error inesperado: '.$e->getMessage()];
@@ -92,12 +95,19 @@ class ProcessProfileImportJob implements ShouldQueue
 
     /**
      * @param  array<string, mixed>  $data
-     * @param  Collection<string, ProfileStatus>  $statusIdsByName
+     * @param  Collection<string, ProfileStatus>  $statusesByName
      * @param  array<string, int>  $counts  (pasado por referencia)
      * @param  array<int, array<string, mixed>>  $rowErrors  (pasado por referencia)
      */
-    protected function importRow(array $data, Collection $statusIdsByName, ProfileMatchingService $profileMatchingService, array &$counts, int $rowNumber, array &$rowErrors): void
-    {
+    protected function importRow(
+        array $data,
+        Collection $statusesByName,
+        ProfileMatchingService $profileMatchingService,
+        ProfileStatusService $profileStatusService,
+        array &$counts,
+        int $rowNumber,
+        array &$rowErrors,
+    ): void {
         $nombreCompleto = trim((string) ($data['nombre_completo'] ?? ''));
         $numeroDocumento = trim((string) ($data['numero_documento'] ?? ''));
         $email = trim((string) ($data['email'] ?? ''));
@@ -119,9 +129,9 @@ class ProcessProfileImportJob implements ShouldQueue
         $documentTypeId = DocumentType::resolveId(blank($data['tipo_documento'] ?? null) ? 'CC' : trim($data['tipo_documento']));
 
         $estado = trim((string) ($data['estado'] ?? ''));
-        $profileStatusId = filled($estado) ? $statusIdsByName->get(mb_strtolower($estado))?->id : null;
+        $targetStatus = filled($estado) ? $statusesByName->get(mb_strtolower($estado)) : null;
 
-        if (filled($estado) && ! $profileStatusId) {
+        if (filled($estado) && ! $targetStatus) {
             $rowErrors[] = ['fila' => $rowNumber, 'mensaje' => "El estado \"{$estado}\" no existe en esta empresa — se usó el estado por defecto."];
         }
 
@@ -134,7 +144,7 @@ class ProcessProfileImportJob implements ShouldQueue
             'nombres' => $nombreCompleto,
             'ciudad' => $data['ciudad'] ?? null,
             'pais' => $data['pais'] ?? null,
-            'profile_status_id' => $profileStatusId,
+            'profile_status_id' => $targetStatus?->id,
         ], source: 'import');
 
         match ($result->status) {
@@ -142,5 +152,38 @@ class ProcessProfileImportJob implements ShouldQueue
             ProfileMatchStatus::Matched => $counts['matched']++,
             ProfileMatchStatus::Conflict => $counts['conflict']++,
         };
+
+        if ($result->status === ProfileMatchStatus::Matched && $targetStatus) {
+            $this->promoteStatusIfHigher($result->profile, $targetStatus, $profileStatusService, $rowNumber);
+        }
+    }
+
+    /**
+     * El `estado` del CSV ya se aplicó en la creación si el perfil es
+     * nuevo (createOrMatch() lo ignora si hizo match). Para un perfil que
+     * ya existía, solo se sube de nivel — nunca se baja a alguien que ya
+     * estaba más adelante (mismo criterio que el estado inicial de
+     * formularios en LeadIngestionController::promoteStatusIfConfigured()).
+     * Se compara por el campo `orden` de profile_statuses.
+     */
+    protected function promoteStatusIfHigher(
+        Profile $profile,
+        ProfileStatus $targetStatus,
+        ProfileStatusService $profileStatusService,
+        int $rowNumber,
+    ): void {
+        $profile->loadMissing('status');
+
+        if ($profile->status && $profile->status->orden >= $targetStatus->orden) {
+            return;
+        }
+
+        $profileStatusService->change(
+            profile: $profile,
+            toStatusId: $targetStatus->id,
+            trigger: TriggerType::Sistema,
+            sourceReference: $this->import->id,
+            note: "Estado actualizado por importación CSV (fila {$rowNumber}).",
+        );
     }
 }

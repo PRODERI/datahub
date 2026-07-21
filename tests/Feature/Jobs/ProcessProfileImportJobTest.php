@@ -7,7 +7,9 @@ use App\Models\DocumentType;
 use App\Models\Profile;
 use App\Models\ProfileImport;
 use App\Models\ProfileStatus;
+use App\Models\ProfileStatusHistory;
 use App\Services\ProfileMatchingService;
+use App\Services\ProfileStatusService;
 use Illuminate\Support\Facades\Storage;
 
 function profileImportFixtures(): array
@@ -23,12 +25,14 @@ function profileImportFixtures(): array
         'nombre' => 'No Afiliado',
         'slug' => 'no-afiliado',
         'is_default' => true,
+        'orden' => 1,
     ]);
 
     ProfileStatus::create([
         'company_id' => $company->id,
         'nombre' => 'Asociado',
         'slug' => 'asociado',
+        'orden' => 2,
     ]);
 
     $existingMatch = Profile::create([
@@ -71,6 +75,14 @@ function makeImportForCsv(Company $company, string $csvContents): ProfileImport
     ]);
 }
 
+function runImportJob(ProfileImport $import): void
+{
+    (new ProcessProfileImportJob($import))->handle(
+        app(ProfileMatchingService::class),
+        app(ProfileStatusService::class),
+    );
+}
+
 test('procesa un csv y clasifica correctamente creados, coincidentes, conflictos y errores', function () {
     [$company, $existingMatch, $conflictA, $conflictB] = profileImportFixtures();
 
@@ -82,7 +94,7 @@ test('procesa un csv y clasifica correctamente creados, coincidentes, conflictos
 
     $import = makeImportForCsv($company, $csv);
 
-    (new ProcessProfileImportJob($import))->handle(app(ProfileMatchingService::class));
+    runImportJob($import);
 
     $import->refresh();
 
@@ -107,7 +119,7 @@ test('un estado que no existe en la empresa no bloquea la fila, solo advierte', 
 
     $import = makeImportForCsv($company, $csv);
 
-    (new ProcessProfileImportJob($import))->handle(app(ProfileMatchingService::class));
+    runImportJob($import);
 
     $import->refresh();
 
@@ -117,6 +129,41 @@ test('un estado que no existe en la empresa no bloquea la fila, solo advierte', 
 
     $perfil = Profile::where('email', 'rara@email.com')->firstOrFail();
     expect($perfil->status->is_default)->toBeTrue();
+});
+
+test('un perfil existente sube de estado si la fila del csv apunta a uno más alto', function () {
+    [$company, $existingMatch] = profileImportFixtures();
+
+    $csv = "nombre_completo,tipo_documento,numero_documento,email,telefono,ciudad,pais,estado\n".
+        "Ya Existe,,,existe@email.com,,,,Asociado\n";
+
+    $import = makeImportForCsv($company, $csv);
+
+    runImportJob($import);
+
+    $existingMatch->refresh();
+
+    expect($existingMatch->status->nombre)->toBe('Asociado');
+    expect(ProfileStatusHistory::where('profile_id', $existingMatch->id)->count())->toBe(1);
+});
+
+test('un perfil existente no baja de estado aunque la fila del csv apunte a uno más bajo', function () {
+    [$company, $existingMatch] = profileImportFixtures();
+
+    $asociado = ProfileStatus::where('company_id', $company->id)->where('nombre', 'Asociado')->firstOrFail();
+    $existingMatch->update(['profile_status_id' => $asociado->id]);
+
+    $csv = "nombre_completo,tipo_documento,numero_documento,email,telefono,ciudad,pais,estado\n".
+        "Ya Existe,,,existe@email.com,,,,No Afiliado\n";
+
+    $import = makeImportForCsv($company, $csv);
+
+    runImportJob($import);
+
+    $existingMatch->refresh();
+
+    expect($existingMatch->status->nombre)->toBe('Asociado');
+    expect(ProfileStatusHistory::where('profile_id', $existingMatch->id)->count())->toBe(0);
 });
 
 test('un archivo ilegible marca el import como failed', function () {
@@ -129,7 +176,7 @@ test('un archivo ilegible marca el import como failed', function () {
         'status' => ImportStatus::Pending,
     ]);
 
-    (new ProcessProfileImportJob($import))->handle(app(ProfileMatchingService::class));
+    runImportJob($import);
 
     expect($import->fresh()->status)->toBe(ImportStatus::Failed);
 });

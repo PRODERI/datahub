@@ -22,7 +22,6 @@ auditoría completo de cada cambio de estado.
 - [Desarrollo](#desarrollo)
 - [Calidad de código y tests](#calidad-de-código-y-tests)
 - [Estructura del proyecto](#estructura-del-proyecto)
-- [Documentación](#documentación)
 
 ## Qué resuelve
 
