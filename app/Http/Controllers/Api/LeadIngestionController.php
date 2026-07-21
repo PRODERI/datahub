@@ -3,16 +3,20 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\ProfileMatchStatus;
+use App\Enums\TriggerType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreLeadRequest;
 use App\Models\ApiClient;
 use App\Models\Company;
 use App\Models\DocumentType;
+use App\Models\Form;
 use App\Models\FormSubmission;
+use App\Models\Profile;
 use App\Notifications\MergeCandidatePending;
 use App\Notifications\NewLeadRegistered;
 use App\Services\ProfileMatchingService;
 use App\Services\ProfileMatchResult;
+use App\Services\ProfileStatusService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Notification;
 
@@ -20,6 +24,7 @@ class LeadIngestionController extends Controller
 {
     public function __construct(
         protected ProfileMatchingService $profileMatchingService,
+        protected ProfileStatusService $profileStatusService,
     ) {}
 
     public function store(StoreLeadRequest $request): JsonResponse
@@ -61,6 +66,8 @@ class LeadIngestionController extends Controller
             'raw_payload' => $request->all(),
         ]);
 
+        $this->promoteStatusIfConfigured($apiClient->form, $result);
+
         $this->dispatchNotifications($apiClient->company, $result);
 
         $statusCode = match ($result->status) {
@@ -80,6 +87,46 @@ class LeadIngestionController extends Controller
         }
 
         return response()->json($response, $statusCode);
+    }
+
+    /**
+     * El estado inicial configurado en el formulario (Catálogos →
+     * Formularios) ya se aplicó en la creación si el perfil es nuevo. Para
+     * un perfil que ya existía (match), solo se sube de nivel — nunca se
+     * baja a alguien que ya estaba más adelante (ej. ya "Asociado" no
+     * vuelve a "Afiliado" por reenviar el mismo formulario). Se compara por
+     * el campo `orden` de profile_statuses, el mismo que define el orden
+     * en Catálogos → Estados de perfil.
+     */
+    protected function promoteStatusIfConfigured(?Form $form, ProfileMatchResult $result): void
+    {
+        if ($result->status === ProfileMatchStatus::Conflict) {
+            return;
+        }
+
+        $targetStatusId = $form?->default_profile_status_id;
+
+        if (blank($targetStatusId)) {
+            return;
+        }
+
+        /** @var Profile $profile */
+        $profile = $result->profile;
+        $profile->loadMissing('status');
+
+        $targetStatus = $form->defaultProfileStatus;
+
+        if (! $targetStatus || $profile->status?->orden >= $targetStatus->orden) {
+            return;
+        }
+
+        $this->profileStatusService->change(
+            profile: $profile,
+            toStatusId: $targetStatus->id,
+            trigger: TriggerType::Sistema,
+            sourceReference: $form->id,
+            note: 'Estado inicial configurado en el formulario "'.$form->nombre.'".',
+        );
     }
 
     /**

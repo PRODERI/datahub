@@ -9,6 +9,7 @@ use App\Models\LeadSource;
 use App\Models\Profile;
 use App\Models\ProfileMergeCandidate;
 use App\Models\ProfileStatus;
+use App\Models\ProfileStatusHistory;
 
 function createLeadApiClient(): array
 {
@@ -164,6 +165,72 @@ test('un formulario sin estado inicial configurado cae al estado por defecto de 
 
     $profile = Profile::where('email', 'normal@email.com')->firstOrFail();
     expect($profile->profile_status_id)->toBe($defaultStatus->id);
+});
+
+test('un perfil existente sube de estado si el formulario configurado apunta a uno mas alto', function () {
+    [$apiClient, $plainKey] = createLeadApiClient();
+
+    $noAfiliado = ProfileStatus::where('company_id', $apiClient->company_id)->where('is_default', true)->firstOrFail();
+    $afiliado = ProfileStatus::create([
+        'company_id' => $apiClient->company_id,
+        'nombre' => 'Afiliado',
+        'slug' => 'afiliado',
+        'orden' => 1,
+    ]);
+
+    $apiClient->form->update(['default_profile_status_id' => $afiliado->id]);
+
+    $existente = Profile::create([
+        'company_id' => $apiClient->company_id,
+        'nombres' => 'Ya Existe',
+        'email' => 'yaexiste@email.com',
+        'profile_status_id' => $noAfiliado->id,
+    ]);
+
+    $this->postJson('/api/v1/leads', [
+        'profile' => ['email' => 'yaexiste@email.com', 'nombre_completo' => 'Ya Existe'],
+    ], [
+        'Authorization' => "Bearer {$plainKey}",
+    ])->assertStatus(200)->assertJsonPath('status', 'matched');
+
+    expect($existente->fresh()->profile_status_id)->toBe($afiliado->id);
+    expect(ProfileStatusHistory::where('profile_id', $existente->id)->count())->toBe(1);
+});
+
+test('un perfil existente no baja de estado aunque el formulario configurado apunte a uno mas bajo', function () {
+    [$apiClient, $plainKey] = createLeadApiClient();
+
+    $asociado = ProfileStatus::create([
+        'company_id' => $apiClient->company_id,
+        'nombre' => 'Asociado',
+        'slug' => 'asociado',
+        'orden' => 2,
+    ]);
+    $afiliado = ProfileStatus::create([
+        'company_id' => $apiClient->company_id,
+        'nombre' => 'Afiliado',
+        'slug' => 'afiliado',
+        'orden' => 1,
+    ]);
+
+    // El formulario de "Afiliados" apunta a un estado mas bajo que Asociado.
+    $apiClient->form->update(['default_profile_status_id' => $afiliado->id]);
+
+    $existente = Profile::create([
+        'company_id' => $apiClient->company_id,
+        'nombres' => 'Ya Asociado',
+        'email' => 'yaasociado@email.com',
+        'profile_status_id' => $asociado->id,
+    ]);
+
+    $this->postJson('/api/v1/leads', [
+        'profile' => ['email' => 'yaasociado@email.com', 'nombre_completo' => 'Ya Asociado'],
+    ], [
+        'Authorization' => "Bearer {$plainKey}",
+    ])->assertStatus(200);
+
+    expect($existente->fresh()->profile_status_id)->toBe($asociado->id);
+    expect(ProfileStatusHistory::where('profile_id', $existente->id)->count())->toBe(0);
 });
 
 test('asume CC cuando el formulario no manda document_type', function () {
