@@ -1,13 +1,13 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/livewire-starter-kit",
+    "name": "proderi/datahub",
     "type": "project",
-    "description": "The official Laravel starter kit for Livewire.",
+    "description": "DataHub — sistema interno de unificación de leads y gestión de perfiles.",
     "keywords": [
         "laravel",
-        "framework"
+        "crm"
     ],
-    "license": "MIT",
+    "license": "proprietary",
     "require": {
         "php": "^8.3",
         "filament/actions": "^5.6",
