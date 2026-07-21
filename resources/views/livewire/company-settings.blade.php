@@ -1,6 +1,7 @@
 <div>
     <flux:heading size="xl">{{ __('Configuración') }}</flux:heading>
-    <flux:text class="mb-6 mt-1">{{ $company->nombre }}</flux:text>
+    <flux:text class="mt-1">{{ $company->nombre }}</flux:text>
+    <flux:text class="mb-6 text-subtle">{{ __('Notificaciones por correo de tu empresa, y la credencial que usa tu plataforma de pagos para avisarte de compras confirmadas.') }}</flux:text>
 
     <div class="max-w-xl rounded-xl border border-hairline bg-white p-6">
         <form wire:submit="save" class="space-y-6">

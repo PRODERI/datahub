@@ -1,6 +1,7 @@
 <div>
     <flux:heading size="xl">{{ __('Importar') }}</flux:heading>
-    <flux:text class="mb-6 mt-1">{{ $company->nombre }}</flux:text>
+    <flux:text class="mt-1">{{ $company->nombre }}</flux:text>
+    <flux:text class="mb-4 text-subtle">{{ __('Trae de una vez contactos que ya tenías en Excel/CSV — se procesan en segundo plano y quedan deduplicados igual que cualquier otro perfil.') }}</flux:text>
 
     <x-catalog-tabs :company="$company" />
 
