@@ -11,6 +11,7 @@
             <div>
                 <flux:heading size="xl">{{ __('Dashboard') }}</flux:heading>
                 <flux:text class="mt-1">{{ $company->nombre }}</flux:text>
+                <flux:text class="mt-1 block text-subtle">{{ __('Un vistazo rápido a tu empresa: perfiles nuevos, ingresos y leads, con gráficas por estado, producto, línea de negocio y fuente.') }}</flux:text>
             </div>
 
             <div class="flex items-end gap-3">
