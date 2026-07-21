@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ProfileExportDownloadController;
 use App\Livewire\Admin\CompanyCrud;
 use App\Livewire\Admin\RoleCrud;
 use App\Livewire\Admin\UserCrud;
@@ -11,7 +12,9 @@ use App\Livewire\Catalogs\ProductCrud;
 use App\Livewire\Catalogs\ProfileImportCrud;
 use App\Livewire\Catalogs\ProfileStatusCrud;
 use App\Livewire\CompanySettings;
+use App\Livewire\Dashboard;
 use App\Livewire\MergeCandidates\MergeCandidateIndex;
+use App\Livewire\Profiles\ProfileExportCrud;
 use App\Livewire\Profiles\ProfileIndex;
 use App\Livewire\Profiles\ProfileShow;
 use Illuminate\Support\Facades\Route;
@@ -19,7 +22,7 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/login')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::view('dashboard', 'dashboard')->name('dashboard');
+    Route::livewire('dashboard', Dashboard::class)->name('dashboard');
 });
 
 Route::middleware(['auth', 'superadmin'])
@@ -36,6 +39,8 @@ Route::middleware(['auth', 'company.access'])
         Route::livewire('profiles', ProfileIndex::class)->name('profiles.index');
         Route::livewire('profiles/{profile}', ProfileShow::class)->name('profiles.show');
         Route::livewire('merge-candidates', MergeCandidateIndex::class)->name('merge-candidates.index');
+        Route::livewire('profile-exports', ProfileExportCrud::class)->name('profile-exports.index');
+        Route::get('profile-exports/{profileExport}/download', [ProfileExportDownloadController::class, 'show'])->name('profile-exports.download');
         Route::livewire('catalogs/lead-sources', LeadSourceCrud::class)->name('catalogs.lead-sources');
         Route::livewire('catalogs/business-lines', BusinessLineCrud::class)->name('catalogs.business-lines');
         Route::livewire('catalogs/products', ProductCrud::class)->name('catalogs.products');

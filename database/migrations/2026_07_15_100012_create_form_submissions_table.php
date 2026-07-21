@@ -12,6 +12,12 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('profile_id')->constrained('profiles')->cascadeOnDelete();
             $table->foreignUuid('form_id')->constrained('forms')->restrictOnDelete();
+            // Campo oculto de los formularios de WordPress: identifica de qué
+            // webinar/curso/campaña específica vino el submission cuando varias
+            // páginas comparten el mismo form_id/api_key. Columna propia (no
+            // solo dentro de raw_payload) porque marketing necesita filtrar/
+            // reportar por esto.
+            $table->string('procedencia')->nullable();
             $table->timestamp('submitted_at'); // fecha real del formulario; puede diferir de created_at
             // raw_payload guarda el body completo recibido (incluye custom_fields
             // no mapeados aún). Preserva datos aunque el esquema no los use hoy.
@@ -20,6 +26,7 @@ return new class extends Migration
 
             $table->index('profile_id');
             $table->index('form_id');
+            $table->index('procedencia');
             $table->index('submitted_at');
         });
     }

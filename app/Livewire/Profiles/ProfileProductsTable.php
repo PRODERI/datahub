@@ -64,6 +64,8 @@ class ProfileProductsTable extends Component implements HasActions, HasSchemas, 
                     ->action(function (array $data, ProfileStatusService $profileStatusService): void {
                         $this->authorize('update', $this->profile);
 
+                        abort_unless(is_string($data['product_id'] ?? null), 422);
+
                         $product = Product::findOrFail($data['product_id']);
 
                         $this->profile->products()->attach($product->id, [

@@ -64,7 +64,7 @@ class CompanyCrud extends Component implements HasActions, HasSchemas, HasTable
                     ->label('Editar')
                     ->icon(Heroicon::PencilSquare)
                     ->fillForm(fn (Company $record): array => $record->only([
-                        'nombre', 'slug', 'is_active', 'epayco_p_cust_id_cliente', 'epayco_p_key',
+                        'nombre', 'slug', 'is_active',
                     ]))
                     ->schema($this->formSchema())
                     ->action(fn (Company $record, array $data) => $record->update($data)),
@@ -96,6 +96,9 @@ class CompanyCrud extends Component implements HasActions, HasSchemas, HasTable
             ]);
     }
 
+    /**
+     * @return array<int, \Filament\Schemas\Components\Component>
+     */
     protected function formSchema(): array
     {
         return [
@@ -106,8 +109,6 @@ class CompanyCrud extends Component implements HasActions, HasSchemas, HasTable
             TextInput::make('slug')
                 ->required()
                 ->unique(table: 'companies', column: 'slug', ignoreRecord: true),
-            TextInput::make('epayco_p_cust_id_cliente')->label('ePayco — p_cust_id_cliente'),
-            TextInput::make('epayco_p_key')->label('ePayco — p_key')->password()->revealable(),
             Toggle::make('is_active')->label('Activa')->default(true),
         ];
     }

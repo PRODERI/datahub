@@ -8,9 +8,11 @@ namespace App\Models;
 // el archivo completo si difiere del scaffold por defecto.
 
 use App\Enums\CompanyPermission;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
@@ -21,6 +23,7 @@ use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable implements PasskeyUser
 {
+    /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, HasUuids, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
@@ -28,6 +31,8 @@ class User extends Authenticatable implements PasskeyUser
      * un `static` local aquí se comparte entre TODOS los usuarios de la
      * request (bug real que hubo antes), no solo entre llamadas del mismo
      * usuario.
+     *
+     * @var array<string, string|null>
      */
     protected array $roleInCompanyCache = [];
 
@@ -43,6 +48,9 @@ class User extends Authenticatable implements PasskeyUser
         'remember_token',
     ];
 
+    /**
+     * @return array<string, string>
+     */
     protected function casts(): array
     {
         return [
@@ -66,6 +74,9 @@ class User extends Authenticatable implements PasskeyUser
 
     // ── Relaciones ──────────────────────────────────────────────
 
+    /**
+     * @return BelongsToMany<Company, $this, CompanyUser>
+     */
     public function companies(): BelongsToMany
     {
         return $this->belongsToMany(Company::class, 'company_user')
@@ -73,12 +84,18 @@ class User extends Authenticatable implements PasskeyUser
             ->withTimestamps();
     }
 
-    public function createdProfiles()
+    /**
+     * @return HasMany<Profile, $this>
+     */
+    public function createdProfiles(): HasMany
     {
         return $this->hasMany(Profile::class, 'created_by_user_id');
     }
 
-    public function comments()
+    /**
+     * @return HasMany<ProfileComment, $this>
+     */
+    public function comments(): HasMany
     {
         return $this->hasMany(ProfileComment::class);
     }
@@ -113,7 +130,7 @@ class User extends Authenticatable implements PasskeyUser
     {
         $companyId = session('current_company_id');
 
-        if ($companyId && ($company = $this->companies()->find($companyId))) {
+        if ($companyId && ($company = $this->companies()->firstWhere('companies.id', $companyId))) {
             return $company;
         }
 
@@ -135,7 +152,8 @@ class User extends Authenticatable implements PasskeyUser
 
         if (! array_key_exists($company->id, $this->roleInCompanyCache)) {
             setPermissionsTeamId($company->id);
-            $this->roleInCompanyCache[$company->id] = $this->roles()->first()?->name;
+            $name = $this->roles()->value('name');
+            $this->roleInCompanyCache[$company->id] = is_string($name) ? $name : null;
         }
 
         return $this->roleInCompanyCache[$company->id];

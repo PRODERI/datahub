@@ -46,3 +46,25 @@ test('un comercial no puede ver la configuracion de la empresa', function () {
         ->test(CompanySettings::class, ['company' => $company])
         ->assertForbidden();
 });
+
+test('la url del webhook de compras se muestra siempre, no solo al generar el secreto', function () {
+    [$company, $admin] = companySettingsFixtures();
+
+    Livewire::actingAs($admin)
+        ->test(CompanySettings::class, ['company' => $company])
+        ->assertOk()
+        ->assertSee("companies/{$company->id}/purchases/webhook");
+});
+
+test('un admin puede generar el secreto del webhook de compras', function () {
+    [$company, $admin] = companySettingsFixtures();
+
+    expect($company->purchases_webhook_secret)->toBeNull();
+
+    Livewire::actingAs($admin)
+        ->test(CompanySettings::class, ['company' => $company])
+        ->callAction('generatePurchasesWebhookSecret')
+        ->assertOk();
+
+    expect($company->fresh()->purchases_webhook_secret)->not->toBeNull();
+});

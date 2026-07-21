@@ -143,7 +143,7 @@ class Security extends Component
     {
         $passkey = Auth::user()->passkeys()->findOrFail($passkeyId);
 
-        $this->deletingPasskeyId = $passkey->id;
+        $this->deletingPasskeyId = $passkeyId;
         $this->deletingPasskeyName = $passkey->name;
         $this->showDeleteModal = true;
     }

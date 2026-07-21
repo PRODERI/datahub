@@ -83,6 +83,9 @@ class LeadSourceCrud extends Component implements HasActions, HasSchemas, HasTab
             ]);
     }
 
+    /**
+     * @return array<int, \Filament\Schemas\Components\Component>
+     */
     protected function formSchema(): array
     {
         return [

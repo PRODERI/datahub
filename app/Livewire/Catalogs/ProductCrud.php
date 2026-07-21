@@ -90,6 +90,9 @@ class ProductCrud extends Component implements HasActions, HasSchemas, HasTable
             ]);
     }
 
+    /**
+     * @return array<int, \Filament\Schemas\Components\Component>
+     */
     protected function formSchema(): array
     {
         return [

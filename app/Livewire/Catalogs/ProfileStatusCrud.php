@@ -91,6 +91,9 @@ class ProfileStatusCrud extends Component implements HasActions, HasSchemas, Has
             ]);
     }
 
+    /**
+     * @return array<int, \Filament\Schemas\Components\Component>
+     */
     protected function formSchema(): array
     {
         return [

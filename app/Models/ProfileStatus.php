@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,26 +30,41 @@ class ProfileStatus extends Model
 
     // ── Relaciones ──────────────────────────────────────────────
 
+    /**
+     * @return BelongsTo<Company, $this>
+     */
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
     }
 
+    /**
+     * @return HasMany<Profile, $this>
+     */
     public function profiles(): HasMany
     {
         return $this->hasMany(Profile::class);
     }
 
+    /**
+     * @return HasMany<Product, $this>
+     */
     public function products(): HasMany
     {
         return $this->hasMany(Product::class, 'triggers_status_id');
     }
 
+    /**
+     * @return HasMany<ProfileStatusHistory, $this>
+     */
     public function historyAsFrom(): HasMany
     {
         return $this->hasMany(ProfileStatusHistory::class, 'from_status_id');
     }
 
+    /**
+     * @return HasMany<ProfileStatusHistory, $this>
+     */
     public function historyAsTo(): HasMany
     {
         return $this->hasMany(ProfileStatusHistory::class, 'to_status_id');
@@ -56,17 +72,29 @@ class ProfileStatus extends Model
 
     // ── Scopes ──────────────────────────────────────────────────
 
-    public function scopeActive($query)
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
     }
 
-    public function scopeOrdered($query)
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderBy('orden');
     }
 
-    public function scopeForCompany($query, string $companyId)
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeForCompany(Builder $query, string $companyId): Builder
     {
         return $query->where('company_id', $companyId);
     }

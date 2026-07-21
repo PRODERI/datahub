@@ -15,6 +15,12 @@ return new class extends Migration
             $table->foreignUuid('company_id')->constrained()->cascadeOnDelete();
             $table->string('nombre');
             $table->string('slug');
+            // Estado que hereda automáticamente un producto nuevo creado por
+            // el webhook de compras cuando su sku no existía aún en esta
+            // línea de negocio (docs/06-purchases-webhook-contract.md
+            // sección 7.3).
+            $table->foreignUuid('default_triggers_status_id')->nullable()
+                ->constrained('profile_statuses')->nullOnDelete();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
 

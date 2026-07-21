@@ -42,6 +42,9 @@ class UserCrud extends Component implements HasActions, HasSchemas, HasTable
         $this->company = $company;
     }
 
+    /**
+     * @return array<string, string>
+     */
     protected function roleOptions(): array
     {
         return Role::query()

@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Profile extends Model
@@ -29,44 +31,86 @@ class Profile extends Model
 
     // ── Relaciones ──────────────────────────────────────────────
 
+    /**
+     * @return BelongsTo<Company, $this>
+     */
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
     }
 
+    /**
+     * @return BelongsTo<DocumentType, $this>
+     */
     public function documentType(): BelongsTo
     {
         return $this->belongsTo(DocumentType::class);
     }
 
+    /**
+     * @return BelongsTo<ProfileStatus, $this>
+     */
     public function status(): BelongsTo
     {
         return $this->belongsTo(ProfileStatus::class, 'profile_status_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by_user_id');
     }
 
+    /**
+     * @return HasMany<FormSubmission, $this>
+     */
     public function formSubmissions(): HasMany
     {
         return $this->hasMany(FormSubmission::class);
     }
 
+    /**
+     * Para eager-load sin N+1 (ej. en el export a CSV) donde antes se hacía
+     * formSubmissions()->latest()->first() fila por fila.
+     *
+     * @return HasOne<FormSubmission, $this>
+     */
+    public function latestFormSubmission(): HasOne
+    {
+        return $this->hasOne(FormSubmission::class)->latestOfMany('submitted_at');
+    }
+
+    /**
+     * @return HasMany<ProfileStatusHistory, $this>
+     */
     public function statusHistory(): HasMany
     {
         return $this->hasMany(ProfileStatusHistory::class)->latest();
     }
 
+    /**
+     * @return HasMany<ProfileProduct, $this>
+     */
     public function profileProducts(): HasMany
     {
         return $this->hasMany(ProfileProduct::class);
     }
 
     /**
+     * @return HasOne<ProfileProduct, $this>
+     */
+    public function latestProfileProduct(): HasOne
+    {
+        return $this->hasOne(ProfileProduct::class)->latestOfMany('fecha_adquisicion');
+    }
+
+    /**
      * Acceso conveniente a los Product comprados, con las columnas extra
      * del pivot (fecha_adquisicion, monto, etc.) vía withPivot.
+     *
+     * @return BelongsToMany<Product, $this, ProfileProduct>
      */
     public function products(): BelongsToMany
     {
@@ -76,16 +120,25 @@ class Profile extends Model
             ->withTimestamps();
     }
 
+    /**
+     * @return HasMany<ProfileComment, $this>
+     */
     public function comments(): HasMany
     {
         return $this->hasMany(ProfileComment::class)->latest();
     }
 
+    /**
+     * @return HasMany<ProfileMergeCandidate, $this>
+     */
     public function mergeCandidatesAsA(): HasMany
     {
         return $this->hasMany(ProfileMergeCandidate::class, 'profile_id_a');
     }
 
+    /**
+     * @return HasMany<ProfileMergeCandidate, $this>
+     */
     public function mergeCandidatesAsB(): HasMany
     {
         return $this->hasMany(ProfileMergeCandidate::class, 'profile_id_b');
@@ -93,7 +146,11 @@ class Profile extends Model
 
     // ── Scopes ──────────────────────────────────────────────────
 
-    public function scopeForCompany($query, string $companyId)
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeForCompany(Builder $query, string $companyId): Builder
     {
         return $query->where('company_id', $companyId);
     }
@@ -102,19 +159,61 @@ class Profile extends Model
      * Busca por nombre, apellido, email o documento — usado en el
      * buscador del panel. Normaliza el término igual que el
      * ProfileMatchingService para consistencia.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
      */
-    public function scopeSearch($query, ?string $term)
+    public function scopeSearch(Builder $query, ?string $term): Builder
     {
         if (blank($term)) {
             return $query;
         }
 
-        return $query->where(function ($q) use ($term) {
+        return $query->where(function (Builder $q) use ($term) {
             $q->where('nombres', 'like', "%{$term}%")
                 ->orWhere('apellidos', 'like', "%{$term}%")
                 ->orWhere('email', 'like', "%{$term}%")
                 ->orWhere('numero_documento', 'like', "%{$term}%");
         });
+    }
+
+    /**
+     * Comparten lógica con los filtros de ProfileIndex y con
+     * ProcessProfileExportJob — una sola fuente de verdad para que el
+     * export siempre coincida con lo que el usuario ve filtrado en pantalla.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeWithLeadSource(Builder $query, ?string $leadSourceId): Builder
+    {
+        return $query->when(
+            $leadSourceId,
+            fn (Builder $q, string $id) => $q->whereHas('formSubmissions.form', fn (Builder $q2) => $q2->where('lead_source_id', $id))
+        );
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeWithBusinessLine(Builder $query, ?string $businessLineId): Builder
+    {
+        return $query->when(
+            $businessLineId,
+            fn (Builder $q, string $id) => $q->whereHas('profileProducts.product', fn (Builder $q2) => $q2->where('business_line_id', $id))
+        );
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeCreatedBetween(Builder $query, ?string $desde, ?string $hasta): Builder
+    {
+        return $query
+            ->when($desde, fn (Builder $q, string $date) => $q->whereDate('created_at', '>=', $date))
+            ->when($hasta, fn (Builder $q, string $date) => $q->whereDate('created_at', '<=', $date));
     }
 
     public function getNombreCompletoAttribute(): string

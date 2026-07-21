@@ -13,6 +13,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use SplFileObject;
 use Throwable;
@@ -54,7 +55,7 @@ class ProcessProfileImportJob implements ShouldQueue
         $rowErrors = [];
 
         foreach ($file as $row) {
-            if ($row === null || $row === [null] || $row === false) {
+            if (! is_array($row) || $row === [null]) {
                 continue;
             }
 
@@ -90,10 +91,12 @@ class ProcessProfileImportJob implements ShouldQueue
     }
 
     /**
-     * @param  array<string, mixed>  $counts  (pasado por referencia)
+     * @param  array<string, mixed>  $data
+     * @param  Collection<string, ProfileStatus>  $statusIdsByName
+     * @param  array<string, int>  $counts  (pasado por referencia)
      * @param  array<int, array<string, mixed>>  $rowErrors  (pasado por referencia)
      */
-    protected function importRow(array $data, $statusIdsByName, ProfileMatchingService $profileMatchingService, array &$counts, int $rowNumber, array &$rowErrors): void
+    protected function importRow(array $data, Collection $statusIdsByName, ProfileMatchingService $profileMatchingService, array &$counts, int $rowNumber, array &$rowErrors): void
     {
         $nombreCompleto = trim((string) ($data['nombre_completo'] ?? ''));
         $numeroDocumento = trim((string) ($data['numero_documento'] ?? ''));

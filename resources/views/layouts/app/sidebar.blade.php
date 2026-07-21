@@ -31,6 +31,10 @@
                             <flux:sidebar.item icon="exclamation-triangle" :href="route('companies.merge-candidates.index', $currentCompany)" :current="request()->routeIs('companies.merge-candidates.*')" wire:navigate>
                                 {{ __('Conflictos') }}
                             </flux:sidebar.item>
+
+                            <flux:sidebar.item icon="arrow-down-tray" :href="route('companies.profile-exports.index', $currentCompany)" :current="request()->routeIs('companies.profile-exports.*')" wire:navigate>
+                                {{ __('Exportaciones') }}
+                            </flux:sidebar.item>
                         </flux:sidebar.group>
                     @endif
                 @endauth
@@ -146,6 +150,13 @@
                 <flux:toast />
             </flux:toast.group>
         @endpersist
+
+        {{-- Sin esto, Notification::make()->send() de Filament (usado en
+             toda la app: perfiles, catálogos, configuración, etc.) se
+             despacha pero nunca se renderiza — el componente vive una sola
+             vez aquí, no por pantalla. Registrado como Livewire::component
+             ('notifications', ...) en NotificationsServiceProvider. --}}
+        @livewire('notifications')
 
         @fluxScripts
         @filamentScripts

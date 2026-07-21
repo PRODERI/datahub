@@ -32,16 +32,25 @@ class ProfileProduct extends Pivot
         'source' => ProfileProductSource::class,
     ];
 
+    /**
+     * @return BelongsTo<Profile, $this>
+     */
     public function profile(): BelongsTo
     {
         return $this->belongsTo(Profile::class);
     }
 
+    /**
+     * @return BelongsTo<Product, $this>
+     */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function registeredBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'registered_by_user_id');

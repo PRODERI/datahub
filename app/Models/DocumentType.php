@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 
 class DocumentType extends Model
 {
@@ -20,12 +22,19 @@ class DocumentType extends Model
         'is_active' => 'boolean',
     ];
 
+    /**
+     * @return HasMany<Profile, $this>
+     */
     public function profiles(): HasMany
     {
         return $this->hasMany(Profile::class);
     }
 
-    public function scopeActive($query)
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
     }
@@ -40,7 +49,7 @@ class DocumentType extends Model
     {
         $codigo = strtoupper(trim($codigo));
 
-        return \Illuminate\Support\Facades\Cache::rememberForever(
+        return Cache::rememberForever(
             "document_type_id:{$codigo}",
             fn () => static::where('codigo', $codigo)->value('id')
         );
