@@ -20,6 +20,7 @@ class Profile extends Model
         'document_type_id',
         'numero_documento',
         'email',
+        'email_opt_out_at',
         'telefono',
         'nombres',
         'apellidos',
@@ -27,6 +28,10 @@ class Profile extends Model
         'pais',
         'profile_status_id',
         'created_by_user_id',
+    ];
+
+    protected $casts = [
+        'email_opt_out_at' => 'datetime',
     ];
 
     // ── Relaciones ──────────────────────────────────────────────
@@ -153,6 +158,19 @@ class Profile extends Model
     public function scopeForCompany(Builder $query, string $companyId): Builder
     {
         return $query->where('company_id', $companyId);
+    }
+
+    /**
+     * Perfiles a los que sí se les puede enviar un correo masivo: con
+     * email cargado y sin haberse dado de baja. Usado por
+     * RunEmailCampaignJob para no repetir el filtro en cada caller/test.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeEmailable(Builder $query): Builder
+    {
+        return $query->whereNotNull('email')->whereNull('email_opt_out_at');
     }
 
     /**

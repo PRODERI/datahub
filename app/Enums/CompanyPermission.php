@@ -17,6 +17,7 @@ enum CompanyPermission: string
     case ManageSettings = 'configuracion.gestionar';
     case ManageRoles = 'roles.gestionar';
     case ResolveMergeCandidates = 'conflictos.resolver';
+    case ManageEmailCampaigns = 'email_campanas.gestionar';
 
     public function label(): string
     {
@@ -27,6 +28,7 @@ enum CompanyPermission: string
             self::ManageSettings => 'Gestionar configuración de la empresa',
             self::ManageRoles => 'Gestionar roles y permisos',
             self::ResolveMergeCandidates => 'Fusionar o descartar conflictos de perfiles duplicados',
+            self::ManageEmailCampaigns => 'Gestionar plantillas y campañas de email',
         };
     }
 }

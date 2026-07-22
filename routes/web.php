@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\EmailUnsubscribeController;
 use App\Http\Controllers\ProfileExportDownloadController;
 use App\Livewire\Admin\CompanyCrud;
 use App\Livewire\Admin\RoleCrud;
@@ -13,6 +14,9 @@ use App\Livewire\Catalogs\ProfileImportCrud;
 use App\Livewire\Catalogs\ProfileStatusCrud;
 use App\Livewire\CompanySettings;
 use App\Livewire\Dashboard;
+use App\Livewire\Emails\EmailCampaignCrud;
+use App\Livewire\Emails\EmailCampaignLogIndex;
+use App\Livewire\Emails\EmailTemplateCrud;
 use App\Livewire\MergeCandidates\MergeCandidateIndex;
 use App\Livewire\Profiles\ProfileExportCrud;
 use App\Livewire\Profiles\ProfileIndex;
@@ -20,6 +24,10 @@ use App\Livewire\Profiles\ProfileShow;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login')->name('home');
+
+Route::get('email/unsubscribe/{profile}', [EmailUnsubscribeController::class, 'show'])
+    ->middleware('signed')
+    ->name('email.unsubscribe');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('dashboard', Dashboard::class)->name('dashboard');
@@ -48,6 +56,9 @@ Route::middleware(['auth', 'company.access'])
         Route::livewire('catalogs/forms', FormCrud::class)->name('catalogs.forms');
         Route::livewire('catalogs/imports', ProfileImportCrud::class)->name('catalogs.imports');
         Route::livewire('forms/{form}/api-clients', ApiClientCrud::class)->name('forms.api-clients');
+        Route::livewire('email/templates', EmailTemplateCrud::class)->name('email.templates');
+        Route::livewire('email/campaigns', EmailCampaignCrud::class)->name('email.campaigns');
+        Route::livewire('email/logs', EmailCampaignLogIndex::class)->name('email.logs');
         Route::livewire('settings', CompanySettings::class)->name('settings');
         Route::livewire('users', UserCrud::class)->name('users.index');
         Route::livewire('roles', RoleCrud::class)->name('roles.index');

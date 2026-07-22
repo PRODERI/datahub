@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Models\ApiClient;
 use App\Models\BusinessLine;
 use App\Models\Company;
+use App\Models\EmailCampaign;
+use App\Models\EmailTemplate;
 use App\Models\Form;
 use App\Models\LeadSource;
 use App\Models\Product;
@@ -14,6 +16,7 @@ use App\Models\ProfileMergeCandidate;
 use App\Models\ProfileStatus;
 use App\Policies\CatalogPolicy;
 use App\Policies\CompanyPolicy;
+use App\Policies\EmailCampaignPolicy;
 use App\Policies\ProfileMergeCandidatePolicy;
 use App\Policies\ProfilePolicy;
 use Carbon\CarbonImmutable;
@@ -109,6 +112,9 @@ class AppServiceProvider extends ServiceProvider
         foreach ([LeadSource::class, BusinessLine::class, Product::class, ProfileStatus::class, Form::class, ApiClient::class, ProfileImport::class] as $catalogModel) {
             Gate::policy($catalogModel, CatalogPolicy::class);
         }
+
+        Gate::policy(EmailTemplate::class, EmailCampaignPolicy::class);
+        Gate::policy(EmailCampaign::class, EmailCampaignPolicy::class);
     }
 
     /**

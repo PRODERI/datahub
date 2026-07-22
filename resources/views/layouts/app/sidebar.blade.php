@@ -47,13 +47,20 @@
                 @php($canManageSettings = $currentCompany && auth()->user()->hasPermissionInCompany($currentCompany, \App\Enums\CompanyPermission::ManageSettings))
                 @php($canManageUsers = $currentCompany && auth()->user()->hasPermissionInCompany($currentCompany, \App\Enums\CompanyPermission::ManageUsers))
                 @php($canManageRoles = $currentCompany && auth()->user()->hasPermissionInCompany($currentCompany, \App\Enums\CompanyPermission::ManageRoles))
+                @php($canManageEmailCampaigns = $currentCompany && auth()->user()->hasPermissionInCompany($currentCompany, \App\Enums\CompanyPermission::ManageEmailCampaigns))
 
-                @if ($canManageCatalogs || $canManageSettings || $canManageUsers || $canManageRoles || auth()->user()->isSuperAdmin())
+                @if ($canManageCatalogs || $canManageSettings || $canManageUsers || $canManageRoles || $canManageEmailCampaigns || auth()->user()->isSuperAdmin())
                     <flux:sidebar.nav>
                         <flux:sidebar.group :heading="__('Administración')" class="grid">
                             @if ($canManageCatalogs)
                                 <flux:sidebar.item icon="cog-6-tooth" :href="route('companies.catalogs.lead-sources', $currentCompany)" :current="request()->routeIs('companies.catalogs.*')" wire:navigate>
                                     {{ __('Configuración') }}
+                                </flux:sidebar.item>
+                            @endif
+
+                            @if ($canManageEmailCampaigns)
+                                <flux:sidebar.item icon="envelope" :href="route('companies.email.templates', $currentCompany)" :current="request()->routeIs('companies.email.*')" wire:navigate>
+                                    {{ __('Emails') }}
                                 </flux:sidebar.item>
                             @endif
 
