@@ -123,3 +123,10 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/* El editor visual de plantillas de email (RichEditor) trae muy poca
+   altura por defecto de Filament — insuficiente para redactar contenido
+   real. Se le da más espacio de trabajo. */
+.fi-fo-rich-editor-content {
+    min-height: 320px;
+}

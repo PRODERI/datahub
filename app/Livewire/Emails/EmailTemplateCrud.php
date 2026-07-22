@@ -7,7 +7,9 @@ use App\Models\EmailTemplate;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\RichEditor\Actions\AttachFilesAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -148,12 +150,34 @@ class EmailTemplateCrud extends Component implements HasActions, HasSchemas, Has
                 // Requiere `php artisan storage:link` en el servidor.
                 ->fileAttachmentsDisk('public')
                 ->fileAttachmentsVisibility('public')
+                // Sobreescribe el schema por defecto de "Adjuntar archivos"
+                // (mismo nombre de acción 'attachFiles', cacheActions() lo
+                // reemplaza) solo para quitar el preview grande de la
+                // imagen en el modal de subida — el resto del
+                // comportamiento (guardar, insertar, alt text) es el
+                // mismo de Filament, sin tocar vendor.
+                ->registerActions([
+                    fn (): Action => AttachFilesAction::make()
+                        ->schema(fn (array $arguments, RichEditor $component): array => [
+                            FileUpload::make('file')
+                                ->label(filled($arguments['src'] ?? null) ? 'Reemplazar archivo' : 'Archivo')
+                                ->acceptedFileTypes($component->getFileAttachmentsAcceptedFileTypes())
+                                ->maxSize($component->getFileAttachmentsMaxSize())
+                                ->storeFiles(false)
+                                ->previewable(false)
+                                ->required(blank($arguments['src'] ?? null))
+                                ->hiddenLabel(blank($arguments['src'] ?? null)),
+                            TextInput::make('alt')
+                                ->label(filled($arguments['src'] ?? null) ? 'Cambiar texto alternativo' : 'Texto alternativo')
+                                ->maxLength(1000),
+                        ]),
+                ])
                 ->visible(fn (Get $get) => ! $get('es_html_crudo'))
                 ->required(fn (Get $get) => ! $get('es_html_crudo')),
             Textarea::make('contenido')
                 ->label('Contenido (HTML)')
                 ->helperText('Pega aquí el HTML completo del correo (con estilos inline). Las variables {{nombre}}, {{email}}, {{telefono}}, {{empresa}}, {{estado}} igual se reemplazan al enviar. No pasa por el sanitizador del editor visual — solo quien tenga permiso de gestionar campañas puede editarlo.')
-                ->rows(16)
+                ->rows(24)
                 ->extraInputAttributes(['style' => 'font-family: ui-monospace, Menlo, monospace; font-size: 13px;'])
                 ->visible(fn (Get $get) => $get('es_html_crudo'))
                 ->required(fn (Get $get) => $get('es_html_crudo')),
