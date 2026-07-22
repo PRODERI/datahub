@@ -2,6 +2,9 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('backup:run')->daily()->at('18:30');
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
