@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Jobs\SendCampaignEmailJob;
 use App\Models\ApiClient;
 use App\Models\BusinessLine;
 use App\Models\Company;
@@ -97,6 +98,17 @@ class AppServiceProvider extends ServiceProvider
             }
 
             return Limit::perMinute($company->purchases_webhook_rate_limit_per_minute)->by($company->id);
+        });
+
+        // Throttle del envío de correos de campañas — sin esto, una
+        // campaña con miles de perfiles se despacharía toda de golpe y el
+        // proveedor SMTP (Mailjet) podría detectarlo como envío anómalo y
+        // limitar o suspender la cuenta. Configurable por empresa vía
+        // email_campaigns_rate_limit_per_minute (Configuración).
+        RateLimiter::for('email-campaign-send', function (SendCampaignEmailJob $job) {
+            $company = Company::find($job->run->campaign->company_id);
+
+            return Limit::perMinute($company?->email_campaigns_rate_limit_per_minute ?? 30)->by($job->run->campaign->company_id);
         });
     }
 

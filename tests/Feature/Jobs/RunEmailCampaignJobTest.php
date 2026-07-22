@@ -34,6 +34,7 @@ function runEmailCampaignFixtures(): array
         'nombre' => 'Recordatorio',
         'asunto' => 'Hola {{nombre}}',
         'contenido' => '<p>Afíliate</p>',
+        'es_html_crudo' => true,
     ]);
 
     $campaign = EmailCampaign::create([

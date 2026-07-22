@@ -20,6 +20,7 @@ class Company extends Model
     // la empresa vería null en vez del default real de la columna).
     protected $attributes = [
         'purchases_webhook_rate_limit_per_minute' => 60,
+        'email_campaigns_rate_limit_per_minute' => 30,
         'notify_new_leads' => true,
     ];
 
@@ -29,6 +30,7 @@ class Company extends Model
         'is_active',
         'purchases_webhook_secret',
         'purchases_webhook_rate_limit_per_minute',
+        'email_campaigns_rate_limit_per_minute',
         'notify_new_leads',
     ];
 
@@ -41,6 +43,7 @@ class Company extends Model
         'notify_new_leads' => 'boolean',
         'purchases_webhook_secret' => 'encrypted',
         'purchases_webhook_rate_limit_per_minute' => 'integer',
+        'email_campaigns_rate_limit_per_minute' => 'integer',
     ];
 
     // ── Relaciones ──────────────────────────────────────────────

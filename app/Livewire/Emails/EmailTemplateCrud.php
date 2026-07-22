@@ -8,9 +8,11 @@ use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Support\Icons\Heroicon;
@@ -30,6 +32,21 @@ class EmailTemplateCrud extends Component implements HasActions, HasSchemas, Has
     use InteractsWithActions;
     use InteractsWithSchemas;
     use InteractsWithTable;
+
+    /**
+     * Variables de personalización disponibles — mismo set en el asunto,
+     * el editor visual (merge tags oficiales de Filament) y el modo HTML
+     * crudo. Ver App\Mail\CampaignMail::renderBody().
+     *
+     * @var array<string, string>
+     */
+    protected const MERGE_TAGS = [
+        'nombre' => 'Nombre',
+        'email' => 'Email',
+        'telefono' => 'Teléfono',
+        'empresa' => 'Empresa',
+        'estado' => 'Estado',
+    ];
 
     public Company $company;
 
@@ -53,11 +70,13 @@ class EmailTemplateCrud extends Component implements HasActions, HasSchemas, Has
                 Action::make('editar')
                     ->label('Editar')
                     ->icon(Heroicon::PencilSquare)
-                    ->fillForm(fn (EmailTemplate $record): array => $record->only(['nombre', 'asunto', 'contenido', 'is_active']))
+                    ->fillForm(fn (EmailTemplate $record): array => $record->only([
+                        'nombre', 'asunto', 'contenido', 'contenido_json', 'es_html_crudo', 'is_active',
+                    ]))
                     ->schema($this->formSchema())
                     ->action(function (EmailTemplate $record, array $data): void {
                         $this->authorize('update', $record);
-                        $record->update($data);
+                        $record->update($this->prepareData($data));
                     }),
                 Action::make('eliminar')
                     ->label('Eliminar')
@@ -80,9 +99,28 @@ class EmailTemplateCrud extends Component implements HasActions, HasSchemas, Has
                     ->action(function (array $data): void {
                         $this->authorize('create', [EmailTemplate::class, $this->company]);
 
-                        EmailTemplate::create([...$data, 'company_id' => $this->company->id]);
+                        EmailTemplate::create([...$this->prepareData($data), 'company_id' => $this->company->id]);
                     }),
             ]);
+    }
+
+    /**
+     * `contenido` (HTML crudo) y `contenido_json` (editor visual) son
+     * columnas separadas — solo la del modo activo debe quedar poblada,
+     * la otra se limpia para no dejar contenido viejo/confuso.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function prepareData(array $data): array
+    {
+        if ($data['es_html_crudo'] ?? false) {
+            $data['contenido_json'] = null;
+        } else {
+            $data['contenido'] = null;
+        }
+
+        return $data;
     }
 
     /**
@@ -96,16 +134,29 @@ class EmailTemplateCrud extends Component implements HasActions, HasSchemas, Has
                 ->label('Asunto')
                 ->helperText('Puedes usar {{nombre}}, {{email}}, {{telefono}}, {{empresa}} y {{estado}}.')
                 ->required(),
-            RichEditor::make('contenido')
+            Toggle::make('es_html_crudo')
+                ->label('Modo HTML')
+                ->live()
+                ->helperText('Actívalo para pegar código HTML/CSS ya diseñado (ej. exportado de otra herramienta) en vez de usar el editor visual.'),
+            RichEditor::make('contenido_json')
                 ->label('Contenido')
-                ->helperText('Variables disponibles: {{nombre}}, {{email}}, {{telefono}}, {{empresa}}, {{estado}}. Se reemplazan automáticamente al enviar.')
+                ->json()
+                ->mergeTags(self::MERGE_TAGS)
                 // Disco público explícito: el correo se abre en clientes
                 // externos (Gmail/Outlook), no en el navegador — una
                 // imagen en disco privado se vería rota en el correo real.
                 // Requiere `php artisan storage:link` en el servidor.
                 ->fileAttachmentsDisk('public')
                 ->fileAttachmentsVisibility('public')
-                ->required(),
+                ->visible(fn (Get $get) => ! $get('es_html_crudo'))
+                ->required(fn (Get $get) => ! $get('es_html_crudo')),
+            Textarea::make('contenido')
+                ->label('Contenido (HTML)')
+                ->helperText('Pega aquí el HTML completo del correo (con estilos inline). Las variables {{nombre}}, {{email}}, {{telefono}}, {{empresa}}, {{estado}} igual se reemplazan al enviar. No pasa por el sanitizador del editor visual — solo quien tenga permiso de gestionar campañas puede editarlo.')
+                ->rows(16)
+                ->extraInputAttributes(['style' => 'font-family: ui-monospace, Menlo, monospace; font-size: 13px;'])
+                ->visible(fn (Get $get) => $get('es_html_crudo'))
+                ->required(fn (Get $get) => $get('es_html_crudo')),
             Toggle::make('is_active')->label('Activa')->default(true),
         ];
     }

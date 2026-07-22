@@ -41,6 +41,7 @@ function emailCampaignCrudFixtures(): array
         'nombre' => 'Recordatorio',
         'asunto' => 'Hola {{nombre}}',
         'contenido' => '<p>Afíliate</p>',
+        'es_html_crudo' => true,
     ]);
 
     return [$company, $admin, $comercial, $status, $template];

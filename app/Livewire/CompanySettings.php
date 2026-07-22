@@ -39,7 +39,7 @@ class CompanySettings extends Component implements HasActions, HasSchemas
 
         $this->company = $company;
 
-        $this->form->fill($company->only(['notify_new_leads', 'purchases_webhook_rate_limit_per_minute']));
+        $this->form->fill($company->only(['notify_new_leads', 'purchases_webhook_rate_limit_per_minute', 'email_campaigns_rate_limit_per_minute']));
     }
 
     protected function authorizeAdmin(Company $company): bool
@@ -60,6 +60,12 @@ class CompanySettings extends Component implements HasActions, HasSchemas
                     ->minValue(1)
                     ->required()
                     ->helperText('Default 60. Solo súbelo si tu plataforma de pagos necesita enviar más eventos por minuto.'),
+                TextInput::make('email_campaigns_rate_limit_per_minute')
+                    ->label('Límite de envío de campañas de email (por minuto)')
+                    ->numeric()
+                    ->minValue(1)
+                    ->required()
+                    ->helperText('Default 30. Evita que una campaña masiva envíe todo de golpe y tu proveedor de correo (ej. Mailjet) lo detecte como envío anómalo y limite o suspenda la cuenta. Ajusta según el límite real de tu plan.'),
             ])
             ->statePath('data');
     }

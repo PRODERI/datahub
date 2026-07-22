@@ -62,19 +62,24 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
             ->searchPlaceholder('Buscar por nombre, documento o email')
             ->recordUrl(fn (Profile $record) => route('companies.profiles.show', [$this->company, $record]))
             ->columns([
-                TextColumn::make('nombre_completo')->label('Nombre')->searchable(false),
-                TextColumn::make('numero_documento')->label('Documento')->extraCellAttributes(['class' => 'font-mono text-subtle']),
-                TextColumn::make('email'),
-                TextColumn::make('telefono')->label('Teléfono')->placeholder('—'),
+                TextColumn::make('nombre_completo')->label('Nombre')->searchable(false)->toggleable(false),
+                TextColumn::make('numero_documento')->label('Documento')->extraCellAttributes(['class' => 'font-mono text-subtle'])->toggleable(false),
+                TextColumn::make('businessLine.nombre')->label('Linea de negocio')->getStateUsing(fn (Profile $record) => $record->businessLine?->nombre ?? '—')->toggleable(),
+                TextColumn::make('email')->toggleable(),
+                TextColumn::make('telefono')->label('Teléfono')->placeholder('—')->toggleable(),
                 TextColumn::make('status_badge')
                     ->label('Estado')
                     ->html()
                     ->getStateUsing(fn (Profile $record) => view('components.status-badge', [
                         'status' => $record->status,
                         'origin' => $record->formSubmissions()->latest()->with('form.leadSource')->first()?->form?->leadSource,
-                    ])->render()),
-                TextColumn::make('created_at')->label('Creado')->dateTime('d/m/Y H:i')->extraCellAttributes(['class' => 'font-mono text-subtle']),
+                    ])->render())
+                    ->toggleable(),
+                TextColumn::make('created_at')->label('Creado')->dateTime('d/m/Y H:i')->extraCellAttributes(['class' => 'font-mono text-subtle'])->toggleable(),
             ])
+            ->toggleColumnsTriggerAction(
+                fn (Action $action) => $action->label('Columnas')->icon(Heroicon::ViewColumns),
+            )
             ->filters([
                 SelectFilter::make('profile_status_id')
                     ->label('Estado')

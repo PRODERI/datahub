@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\EmailTemplate;
 use App\Models\Profile;
+use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -27,6 +28,9 @@ class CampaignMail extends Mailable
 
     public function envelope(): Envelope
     {
+        // El asunto es texto plano — siempre por strtr, nunca por
+        // RichContentRenderer (ese solo aplica al documento Tiptap del
+        // editor visual).
         return new Envelope(
             subject: $this->replaceVariables($this->template->asunto),
         );
@@ -37,10 +41,39 @@ class CampaignMail extends Mailable
         return new Content(
             view: 'emails.campaign',
             with: [
-                'contenido' => $this->replaceVariables($this->template->contenido),
+                'contenido' => $this->renderBody(),
                 'unsubscribeUrl' => URL::signedRoute('email.unsubscribe', ['profile' => $this->profile->id]),
             ],
         );
+    }
+
+    /**
+     * Modo HTML crudo: `contenido` es un string con {{variables}} de
+     * texto — se sustituyen por strtr()+e(), igual que el asunto.
+     *
+     * Editor visual: `contenido_json` es el documento Tiptap — sus merge
+     * tags son nodos estructurados (no texto), así que se resuelven con
+     * el propio RichContentRenderer de Filament, que los serializa como
+     * nodos de texto (Prosemirror los escapa automáticamente, no hace
+     * falta e() aquí).
+     */
+    protected function renderBody(): string
+    {
+        if ($this->template->es_html_crudo) {
+            return $this->replaceVariables($this->template->contenido ?? '');
+        }
+
+        $this->profile->loadMissing(['company', 'status']);
+
+        return RichContentRenderer::make($this->template->contenido_json)
+            ->mergeTags([
+                'nombre' => fn () => $this->profile->nombre_completo,
+                'email' => fn () => $this->profile->email ?? '',
+                'telefono' => fn () => $this->profile->telefono ?? '',
+                'empresa' => fn () => $this->profile->company->nombre,
+                'estado' => fn () => $this->profile->status?->nombre ?? '',
+            ])
+            ->toHtml();
     }
 
     /**

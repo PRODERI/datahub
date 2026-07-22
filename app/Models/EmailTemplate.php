@@ -17,10 +17,14 @@ class EmailTemplate extends Model
         'nombre',
         'asunto',
         'contenido',
+        'contenido_json',
+        'es_html_crudo',
         'is_active',
     ];
 
     protected $casts = [
+        'contenido_json' => 'array',
+        'es_html_crudo' => 'boolean',
         'is_active' => 'boolean',
     ];
 

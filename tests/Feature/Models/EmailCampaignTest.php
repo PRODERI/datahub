@@ -22,6 +22,7 @@ function makeEmailCampaign(EmailFrequency $frecuencia, ?int $diaSemana = null, ?
         'nombre' => 'Recordatorio',
         'asunto' => 'Hola {{nombre}}',
         'contenido' => '<p>Contenido</p>',
+        'es_html_crudo' => true,
     ]);
 
     return EmailCampaign::create([
