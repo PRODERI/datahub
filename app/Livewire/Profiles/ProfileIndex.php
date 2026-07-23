@@ -65,6 +65,7 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
                 TextColumn::make('nombre_completo')->label('Nombre')->searchable(false)->toggleable(false),
                 TextColumn::make('numero_documento')->label('Documento')->extraCellAttributes(['class' => 'font-mono text-subtle'])->toggleable(false),
                 TextColumn::make('businessLine.nombre')->label('Linea de negocio')->getStateUsing(fn (Profile $record) => $record->businessLine?->nombre ?? '—')->toggleable(),
+                TextColumn::make('leadSource.nombre')->label('Origen')->getStateUsing(fn (Profile $record) => $record->leadSource?->nombre ?? '—')->toggleable(),
                 TextColumn::make('email')->toggleable(),
                 TextColumn::make('telefono')->label('Teléfono')->placeholder('—')->toggleable(),
                 TextColumn::make('status_badge')
