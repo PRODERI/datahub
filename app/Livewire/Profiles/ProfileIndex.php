@@ -57,15 +57,16 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
         return $table
             ->query(fn (): Builder => Profile::query()
                 ->forCompany($this->company->id)
-                ->search($this->tableSearch ?? null))
+                ->search($this->tableSearch ?? null)
+                ->with(['latestFormSubmission.form.leadSource', 'latestProfileProduct.product.businessLine']))
             ->searchable()
             ->searchPlaceholder('Buscar por nombre, documento o email')
             ->recordUrl(fn (Profile $record) => route('companies.profiles.show', [$this->company, $record]))
             ->columns([
                 TextColumn::make('nombre_completo')->label('Nombre')->searchable(false)->toggleable(false),
                 TextColumn::make('numero_documento')->label('Documento')->extraCellAttributes(['class' => 'font-mono text-subtle'])->toggleable(false),
-                TextColumn::make('businessLine.nombre')->label('Linea de negocio')->getStateUsing(fn (Profile $record) => $record->businessLine?->nombre ?? '—')->toggleable(),
-                TextColumn::make('leadSource.nombre')->label('Origen')->getStateUsing(fn (Profile $record) => $record->leadSource?->nombre ?? '—')->toggleable(),
+                TextColumn::make('latestProfileProduct.product.businessLine.nombre')->label('Linea de negocio')->getStateUsing(fn (Profile $record) => $record->latestProfileProduct?->product?->businessLine?->nombre ?? '—')->toggleable(),
+                TextColumn::make('latestFormSubmission.form.leadSource.nombre')->label('Origen')->getStateUsing(fn (Profile $record) => $record->latestFormSubmission?->form?->leadSource?->nombre ?? '—')->toggleable(),
                 TextColumn::make('email')->toggleable(),
                 TextColumn::make('telefono')->label('Teléfono')->placeholder('—')->toggleable(),
                 TextColumn::make('status_badge')
@@ -73,7 +74,7 @@ class ProfileIndex extends Component implements HasActions, HasSchemas, HasTable
                     ->html()
                     ->getStateUsing(fn (Profile $record) => view('components.status-badge', [
                         'status' => $record->status,
-                        'origin' => $record->formSubmissions()->latest()->with('form.leadSource')->first()?->form?->leadSource,
+                        'origin' => $record->latestFormSubmission?->form?->leadSource,
                     ])->render())
                     ->toggleable(),
                 TextColumn::make('created_at')->label('Creado')->dateTime('d/m/Y H:i')->extraCellAttributes(['class' => 'font-mono text-subtle'])->toggleable(),
