@@ -78,22 +78,35 @@ test('una empresa desactivada devuelve 403', function () {
         ->assertForbidden();
 });
 
-test('cambiar el rango de fechas recalcula las estadisticas', function () {
+test('cambiar el año recalcula las estadisticas', function () {
     [$company, $comercial, $status] = dashboardFixtures();
 
-    $dentro = Profile::create(['company_id' => $company->id, 'nombres' => 'Dentro', 'profile_status_id' => $status->id]);
-    $dentro->forceFill(['created_at' => '2026-06-10 00:00:00'])->save();
+    $esteAnio = Profile::create(['company_id' => $company->id, 'nombres' => 'Este año', 'profile_status_id' => $status->id]);
+    $esteAnio->forceFill(['created_at' => '2026-06-10 00:00:00'])->save();
 
-    $fuera = Profile::create(['company_id' => $company->id, 'nombres' => 'Fuera', 'profile_status_id' => $status->id]);
-    $fuera->forceFill(['created_at' => '2026-01-01 00:00:00'])->save();
+    $otroAnio = Profile::create(['company_id' => $company->id, 'nombres' => 'Otro año', 'profile_status_id' => $status->id]);
+    $otroAnio->forceFill(['created_at' => '2025-06-10 00:00:00'])->save();
 
     session(['current_company_id' => $company->id]);
 
     $component = Livewire::actingAs($comercial)->test(Dashboard::class);
 
-    $component->set('desde', '2026-06-01')->set('hasta', '2026-06-30');
+    $component->set('anio', 2026);
     expect($component->instance()->stats()->totalNewProfiles)->toBe(1);
 
-    $component->set('desde', '2026-01-01')->set('hasta', '2026-01-31');
+    $component->set('anio', 2025);
     expect($component->instance()->stats()->totalNewProfiles)->toBe(1);
+});
+
+test('aniosDisponibles incluye el año del perfil mas antiguo hasta el actual', function () {
+    [$company, $comercial, $status] = dashboardFixtures();
+
+    $antiguo = Profile::create(['company_id' => $company->id, 'nombres' => 'Antiguo', 'profile_status_id' => $status->id]);
+    $antiguo->forceFill(['created_at' => '2023-03-01 00:00:00'])->save();
+
+    session(['current_company_id' => $company->id]);
+
+    $component = Livewire::actingAs($comercial)->test(Dashboard::class);
+
+    expect($component->instance()->aniosDisponibles())->toBe([now()->year, now()->year - 1, now()->year - 2, now()->year - 3]);
 });

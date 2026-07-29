@@ -15,8 +15,11 @@
             </div>
 
             <div class="flex items-end gap-3">
-                <flux:input type="date" wire:model.live="desde" label="{{ __('Desde') }}" />
-                <flux:input type="date" wire:model.live="hasta" label="{{ __('Hasta') }}" />
+                <flux:select wire:model.live="anio" label="{{ __('Año') }}">
+                    @foreach ($this->aniosDisponibles as $opcionAnio)
+                        <flux:select.option value="{{ $opcionAnio }}">{{ $opcionAnio }}</flux:select.option>
+                    @endforeach
+                </flux:select>
             </div>
         </div>
 
@@ -27,7 +30,7 @@
         </div>
 
         <div class="mt-6 grid gap-4 lg:grid-cols-2">
-            <div class="rounded-xl border border-hairline bg-white p-6" wire:key="chart-profiles-status-{{ $desde }}-{{ $hasta }}">
+            <div class="rounded-xl border border-hairline bg-white p-6" wire:key="chart-profiles-status-{{ $company->id }}">
                 <flux:heading size="lg" class="mb-4">{{ __('Perfiles por estado') }}</flux:heading>
                 <x-chart
                     type="doughnut"
@@ -39,7 +42,7 @@
                 />
             </div>
 
-            <div class="rounded-xl border border-hairline bg-white p-6" wire:key="chart-profiles-series-{{ $desde }}-{{ $hasta }}">
+            <div class="rounded-xl border border-hairline bg-white p-6" wire:key="chart-profiles-series-{{ $anio }}">
                 <flux:heading size="lg" class="mb-4">{{ __('Perfiles nuevos en el tiempo') }}</flux:heading>
                 <x-chart
                     type="line"
@@ -54,7 +57,7 @@
                 />
             </div>
 
-            <div class="rounded-xl border border-hairline bg-white p-6" wire:key="chart-revenue-product-{{ $desde }}-{{ $hasta }}">
+            <div class="rounded-xl border border-hairline bg-white p-6" wire:key="chart-revenue-product-{{ $anio }}">
                 <flux:heading size="lg" class="mb-4">{{ __('Ingresos por producto (top 10)') }}</flux:heading>
                 <x-chart
                     type="bar"
@@ -67,7 +70,7 @@
                 />
             </div>
 
-            <div class="rounded-xl border border-hairline bg-white p-6" wire:key="chart-revenue-business-line-{{ $desde }}-{{ $hasta }}">
+            <div class="rounded-xl border border-hairline bg-white p-6" wire:key="chart-revenue-business-line-{{ $anio }}">
                 <flux:heading size="lg" class="mb-4">{{ __('Ingresos por línea de negocio') }}</flux:heading>
                 <x-chart
                     type="bar"
@@ -80,7 +83,7 @@
                 />
             </div>
 
-            <div class="rounded-xl border border-hairline bg-white p-6" wire:key="chart-leads-form-{{ $desde }}-{{ $hasta }}">
+            <div class="rounded-xl border border-hairline bg-white p-6" wire:key="chart-leads-form-{{ $anio }}">
                 <flux:heading size="lg" class="mb-4">{{ __('Leads por formulario') }}</flux:heading>
                 <x-chart
                     type="bar"
@@ -93,7 +96,7 @@
                 />
             </div>
 
-            <div class="rounded-xl border border-hairline bg-white p-6" wire:key="chart-leads-source-{{ $desde }}-{{ $hasta }}">
+            <div class="rounded-xl border border-hairline bg-white p-6" wire:key="chart-leads-source-{{ $anio }}">
                 <flux:heading size="lg" class="mb-4">{{ __('Leads por fuente') }}</flux:heading>
                 <x-chart
                     type="doughnut"
@@ -105,7 +108,7 @@
                 />
             </div>
 
-            <div class="rounded-xl border border-hairline bg-white p-6 lg:col-span-2" wire:key="chart-leads-series-{{ $desde }}-{{ $hasta }}">
+            <div class="rounded-xl border border-hairline bg-white p-6 lg:col-span-2" wire:key="chart-leads-series-{{ $anio }}">
                 <flux:heading size="lg" class="mb-4">{{ __('Leads recibidos en el tiempo') }}</flux:heading>
                 <x-chart
                     type="line"

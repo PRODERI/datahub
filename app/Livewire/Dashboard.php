@@ -3,8 +3,10 @@
 namespace App\Livewire;
 
 use App\Models\Company;
+use App\Models\Profile;
 use App\Services\DashboardStats;
 use App\Services\DashboardStatsService;
+use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -15,9 +17,7 @@ class Dashboard extends Component
 {
     public ?Company $company = null;
 
-    public string $desde;
-
-    public string $hasta;
+    public int $anio;
 
     public function mount(): void
     {
@@ -27,8 +27,7 @@ class Dashboard extends Component
             $this->authorize('access', $this->company);
         }
 
-        $this->hasta = now()->toDateString();
-        $this->desde = now()->subDays(29)->toDateString();
+        $this->anio = (int) now()->year;
     }
 
     #[Computed]
@@ -38,22 +37,32 @@ class Dashboard extends Component
             return null;
         }
 
-        [$desde, $hasta] = $this->normalizedRange();
-
-        return app(DashboardStatsService::class)->forCompany($this->company->id, $desde, $hasta);
+        return app(DashboardStatsService::class)->forCompany($this->company->id, "{$this->anio}-01-01", "{$this->anio}-12-31");
     }
 
     /**
-     * Si el usuario invierte el rango en los inputs (desde > hasta), se
-     * intercambian en vez de mandarle al Service un rango inválido.
+     * Años disponibles para el selector: desde el año del perfil más
+     * antiguo de la empresa hasta el actual (mínimo el año actual, para que
+     * el selector nunca quede vacío en una empresa sin perfiles todavía).
      *
-     * @return array{0: string, 1: string}
+     * @return array<int, int>
      */
-    protected function normalizedRange(): array
+    #[Computed]
+    public function aniosDisponibles(): array
     {
-        return $this->desde <= $this->hasta
-            ? [$this->desde, $this->hasta]
-            : [$this->hasta, $this->desde];
+        $actual = (int) now()->year;
+
+        if (! $this->company) {
+            return [$actual];
+        }
+
+        $masAntiguo = Profile::query()
+            ->forCompany($this->company->id)
+            ->min('created_at');
+
+        $desde = $masAntiguo ? (int) Carbon::parse($masAntiguo)->year : $actual;
+
+        return range($actual, $desde);
     }
 
     public function render(): View
