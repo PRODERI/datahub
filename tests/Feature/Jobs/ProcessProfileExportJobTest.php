@@ -19,6 +19,11 @@ function csvRows(ProfileExport $export): array
     $export->refresh();
 
     $content = Storage::disk('local')->get($export->file_path);
+
+    if (str_starts_with($content, "\xEF\xBB\xBF")) {
+        $content = substr($content, 3);
+    }
+
     $lines = array_values(array_filter(explode("\n", trim($content))));
 
     return array_map('str_getcsv', $lines);

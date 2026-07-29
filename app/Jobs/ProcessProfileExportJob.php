@@ -36,6 +36,10 @@ class ProcessProfileExportJob implements ShouldQueue
                 throw new \RuntimeException("No se pudo abrir el archivo de exportación en {$path}.");
             }
 
+            // BOM UTF-8: sin esto Excel abre el CSV asumiendo Windows-1252
+            // y corrompe cada tilde/ñ (é → Ã©, í → Ã­, etc.).
+            fwrite($handle, "\xEF\xBB\xBF");
+
             fputcsv($handle, [
                 'Nombre completo', 'Tipo de documento', 'Número de documento', 'Email', 'Teléfono',
                 'Ciudad', 'País', 'Estado', 'Origen', 'Línea de negocio', 'Último producto',
