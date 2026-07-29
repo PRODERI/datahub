@@ -28,7 +28,7 @@ function dashboardProfile(Company $company, ProfileStatus $status, string $creat
     return $profile;
 }
 
-test('profilesByStatus incluye estados sin perfiles en el rango', function () {
+test('profilesByStatus incluye estados sin perfiles', function () {
     $company = dashboardCompany();
 
     $statusA = ProfileStatus::create(['company_id' => $company->id, 'nombre' => 'No Afiliado', 'slug' => 'no-afiliado', 'color' => '#8B8578', 'is_default' => true]);
@@ -43,6 +43,26 @@ test('profilesByStatus incluye estados sin perfiles en el rango', function () {
     expect($byLabel['No Afiliado']['value'])->toBe(1);
     expect($byLabel['Asociado']['value'])->toBe(0);
     expect($byLabel['Asociado']['color'])->toBe('#1E7A5F');
+});
+
+test('profilesByStatus cuenta el total de la empresa sin importar el rango de fechas', function () {
+    $company = dashboardCompany();
+
+    $status = ProfileStatus::create(['company_id' => $company->id, 'nombre' => 'Afiliado', 'slug' => 'afiliado', 'color' => '#1B3A5C', 'is_default' => true]);
+
+    // Uno dentro del rango consultado, dos muy afuera (uno antes, uno
+    // después) — profilesByStatus debe contar los tres, a diferencia de
+    // newProfilesSeries/totalNewProfiles que sí respetan el rango.
+    dashboardProfile($company, $status, '2020-01-01 00:00:00');
+    dashboardProfile($company, $status, '2026-06-10 10:00:00');
+    dashboardProfile($company, $status, '2030-01-01 00:00:00');
+
+    $stats = (new DashboardStatsService)->forCompany($company->id, '2026-06-01', '2026-06-30');
+
+    $byLabel = collect($stats->profilesByStatus)->keyBy('label');
+
+    expect($byLabel['Afiliado']['value'])->toBe(3);
+    expect($stats->totalNewProfiles)->toBe(1);
 });
 
 test('newProfilesTimeSeries agrupa por mes, excluye fuera de rango y rellena meses sin altas con 0', function () {

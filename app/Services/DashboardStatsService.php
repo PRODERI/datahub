@@ -25,7 +25,7 @@ class DashboardStatsService
         $leadsSeries = $this->leadsTimeSeries($companyId, $desde, $hasta);
 
         return new DashboardStats(
-            profilesByStatus: $this->profilesByStatus($companyId, $desde, $hasta),
+            profilesByStatus: $this->profilesByStatus($companyId),
             newProfilesSeries: $newProfilesSeries,
             revenueByProduct: $revenueByProduct,
             revenueByBusinessLine: $this->revenueByBusinessLine($companyId, $desde, $hasta),
@@ -39,18 +39,20 @@ class DashboardStatsService
     }
 
     /**
-     * Todas las ProfileStatus de la empresa (incluidas las que dieron 0 en
-     * el rango, para que la dona/leyenda no "salte" estados al filtrar) con
-     * el conteo de perfiles creados en el rango.
+     * Todas las ProfileStatus de la empresa (incluidas las que dieron 0) con
+     * el conteo total de perfiles en cada una. A propósito NO se filtra por
+     * $desde/$hasta: esta gráfica responde "¿cuántos afiliados tengo en
+     * total hoy?", no "¿cuántos perfiles nuevos hubo en el rango?" — esa
+     * segunda pregunta ya la responde newProfilesTimeSeries().
      *
      * @return array<int, array{label: string, value: int, color: string}>
      */
-    protected function profilesByStatus(string $companyId, string $desde, string $hasta): array
+    protected function profilesByStatus(string $companyId): array
     {
         return ProfileStatus::query()
             ->forCompany($companyId)
             ->ordered()
-            ->withCount(['profiles' => fn ($q) => $q->createdBetween($desde, $hasta)])
+            ->withCount('profiles')
             ->get()
             ->map(fn (ProfileStatus $status) => [
                 'label' => $status->nombre,
